@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Normalized LEGO Set",
+  "type": "object",
+  "required": ["set_num", "name"],
+  "properties": {
+    "set_num": { "type": ["string", "null"] },
+    "name": { "type": ["string", "null"] },
+    "year": { "type": ["integer", "null"] },
+    "theme_id": { "type": ["integer", "null"] },
+    "num_parts": { "type": ["integer", "null"] },
+    "set_img_url": { "type": ["string", "null"] },
+    "set_url": { "type": ["string", "null"] }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Normalized LEGO Inventory Item",
+  "type": "object",
+  "required": ["source", "quantity", "is_spare", "part", "color"],
+  "properties": {
+    "source": { "type": "string" },
+    "quantity": { "type": ["integer", "null"] },
+    "is_spare": { "type": ["boolean", "null"] },
+    "element_id": { "type": ["string", "null"] },
+    "part": {
+      "type": "object",
+      "properties": {
+        "part_num": { "type": ["string", "null"] },
+        "name": { "type": ["string", "null"] },
+        "category_id": { "type": ["integer", "null"] },
+        "image_url": { "type": ["string", "null"] },
+        "url": { "type": ["string", "null"] },
+        "external_ids": { "type": ["object", "null"] }
+      },
+      "additionalProperties": false
+    },
+    "color": {
+      "type": "object",
+      "properties": {
+        "id": { "type": ["integer", "null"] },
+        "name": { "type": ["string", "null"] },
+        "rgb": { "type": ["string", "null"] },
+        "is_transparent": { "type": ["boolean", "null"] }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

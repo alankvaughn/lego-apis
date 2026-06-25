@@ -1,0 +1,22 @@
+# Local credentials and machine-specific config
+secrets/*
+!secrets/README.md
+.env
+.env.*
+
+# Data dumps and generated outputs
+data/raw/*
+data/processed/*
+!data/raw/README.md
+!data/processed/README.md
+lego-toolbox/output/*
+!lego-toolbox/output/README.md
+
+# Common local/runtime files
+.DS_Store
+__pycache__/
+*.pyc
+node_modules/
+.venv/
+venv/
+.ipynb_checkpoints/

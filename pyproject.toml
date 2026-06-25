@@ -1,0 +1,88 @@
+[project]
+name = "lego-apis-workspace"
+version = "0.1.0"
+description = "Research and integration workspace for LEGO-related APIs and data sources."
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+dependencies = []
+
+[dependency-groups]
+api = [
+    "fastapi",
+    "flask",
+    "httpx",
+    "orjson",
+    "pydantic",
+    "python-dotenv",
+    "requests",
+    "rich",
+    "typer",
+    "uvicorn",
+]
+browser = [
+    "beautifulsoup4",
+    "lxml",
+    "playwright",
+]
+data = [
+    "duckdb",
+    "matplotlib",
+    "numpy",
+    "openpyxl",
+    "pandas",
+    "pillow",
+    "pyarrow",
+    "scikit-image",
+    "scikit-learn",
+    "scipy",
+    "xlsxwriter",
+]
+db = [
+    "alembic",
+    "psycopg[binary]",
+    "redis",
+    "sqlalchemy",
+]
+dev = [
+    "bandit",
+    "hypothesis",
+    "ipython",
+    "mypy",
+    "pip-audit",
+    "pre-commit",
+    "pytest",
+    "pytest-cov",
+    "pytest-xdist",
+    "ruff",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = []
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.pytest.ini_options]
+minversion = "9.0"
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.mypy]
+python_version = "3.14"
+files = ["providers", "tests"]
+explicit_package_bases = true
+ignore_missing_imports = true
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+check_untyped_defs = true
+
+[tool.bandit]
+exclude_dirs = [".venv", "data", "fixtures", "secrets", "tests"]
+skips = ["B101", "B310"]
