@@ -14,13 +14,17 @@ MOSAICS_DIR = PROJECT_ROOT / "lego-toolbox" / "mosaics"
 
 
 def load_mosaic_module():
-    spec = importlib.util.spec_from_file_location("mosaic", MOSAICS_DIR / "mosaic.py")
-    if spec is None or spec.loader is None:
-        raise RuntimeError("Could not load mosaic module")
-    module = importlib.util.module_from_spec(spec)
-    sys.modules["mosaic"] = module
-    spec.loader.exec_module(module)
-    return module
+    sys.path.insert(0, str(MOSAICS_DIR))
+    try:
+        spec = importlib.util.spec_from_file_location("mosaic", MOSAICS_DIR / "mosaic.py")
+        if spec is None or spec.loader is None:
+            raise RuntimeError("Could not load mosaic module")
+        module = importlib.util.module_from_spec(spec)
+        sys.modules["mosaic"] = module
+        spec.loader.exec_module(module)
+        return module
+    finally:
+        sys.path.remove(str(MOSAICS_DIR))
 
 
 def load_api_module():
@@ -287,8 +291,8 @@ def test_lenticular_plan_estimates_frame_cells() -> None:
     mosaic = load_mosaic_module()
 
     plan = mosaic.build_lenticular_plan(
-        width=8,
-        height=4,
+        source_frame_width=4,
+        source_frame_height=4,
         unit_type="cheese_slope_1x1",
         frames=2,
         strip_width=1,
@@ -301,6 +305,10 @@ def test_lenticular_plan_estimates_frame_cells() -> None:
 
     assert plan.cells_per_cycle == 2
     assert plan.cycles == 4
+    assert plan.source_frame_width == 4
+    assert plan.source_frame_height == 4
+    assert plan.physical_build_width == 8
+    assert plan.physical_build_height == 4
     assert plan.estimated_cells_by_frame == (16, 16)
     assert round(plan.recommended_horizontal_scale, 3) == 0.707
     assert plan.left_frame == 1
@@ -344,8 +352,8 @@ def test_lenticular_build_map_maps_frames_before_stitching(tmp_path: Path) -> No
     Image.new("RGB", (16, 8), (201, 26, 9)).save(frame_1_path)
     Image.new("RGB", (16, 8), (0, 85, 191)).save(frame_2_path)
     plan = mosaic.build_lenticular_plan(
-        width=4,
-        height=1,
+        source_frame_width=2,
+        source_frame_height=1,
         unit_type="cheese_slope_1x1",
         frames=2,
         strip_width=1,
@@ -374,6 +382,43 @@ def test_lenticular_build_map_maps_frames_before_stitching(tmp_path: Path) -> No
     assert result.width == 4
     assert result.height == 1
     assert counts == {"Bright Blue": 2, "Bright Red": 2}
+
+
+def test_lenticular_plan_strip_width_counts_physical_cycles() -> None:
+    mosaic = load_mosaic_module()
+
+    plan = mosaic.build_lenticular_plan(
+        source_frame_width=32,
+        source_frame_height=32,
+        unit_type="cheese_slope_1x1",
+        frames=2,
+        strip_width=2,
+        direction="vertical",
+    )
+
+    assert plan.cells_per_cycle == 4
+    assert plan.cycles == 16
+    assert plan.physical_build_width == 64
+    assert plan.physical_build_height == 32
+    assert plan.estimated_cells_by_frame == (1024, 1024)
+
+
+def test_lenticular_plan_horizontal_doubles_physical_height() -> None:
+    mosaic = load_mosaic_module()
+
+    plan = mosaic.build_lenticular_plan(
+        source_frame_width=32,
+        source_frame_height=32,
+        unit_type="cheese_slope_1x1",
+        frames=2,
+        strip_width=1,
+        direction="horizontal",
+    )
+
+    assert plan.physical_build_width == 32
+    assert plan.physical_build_height == 64
+    assert plan.cycles == 32
+    assert plan.estimated_cells_by_frame == (1024, 1024)
 
 
 def test_mosaic_api_returns_lenticular_plan() -> None:
@@ -420,6 +465,10 @@ def test_mosaic_api_returns_lenticular_plan() -> None:
     payload = response.json()
     assert payload["project_mode"] == "lenticular"
     assert payload["lenticular_plan"]["frames"] == 2
+    assert payload["lenticular_plan"]["source_frame_width"] == 4
+    assert payload["lenticular_plan"]["source_frame_height"] == 4
+    assert payload["lenticular_plan"]["physical_build_width"] == 8
+    assert payload["lenticular_plan"]["physical_build_height"] == 4
     assert payload["lenticular_plan"]["cells_per_cycle"] == 2
     assert payload["lenticular_plan"]["recommended_horizontal_predistortion_percent"] == 29.3
     assert payload["lenticular_plan"]["odd_columns_frame"] == 1

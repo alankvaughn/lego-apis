@@ -6,6 +6,7 @@ import csv
 import re
 import uuid
 from pathlib import Path
+from typing import TypedDict, cast
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
@@ -40,6 +41,23 @@ UPLOAD_ROOT.mkdir(parents=True, exist_ok=True)
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 app.mount("/outputs", StaticFiles(directory=OUTPUT_ROOT), name="outputs")
+
+
+class ColorQualityRow(TypedDict):
+    lego_name: str
+    rgb: str
+    count: int
+    percent: float
+    avg_source_rgb: str
+    distance_model: str
+    avg_distance: float
+    max_distance: float
+    avg_rgb_distance: float
+    rgb_disagreement_cells: int
+    avg_source_spread: float
+    near_miss_cells: int
+    most_common_runner_up: str
+    most_common_rgb_runner_up: str
 
 
 class MosaicRequest(BaseModel):
@@ -269,11 +287,9 @@ def _build_lenticular_response(
     if request.project_mode != "lenticular":
         return None
 
-    plan_width = width * 2 if request.lenticular_direction == "vertical" else width
-    plan_height = height * 2 if request.lenticular_direction == "horizontal" else height
     plan = build_lenticular_plan(
-        width=plan_width,
-        height=plan_height,
+        source_frame_width=width,
+        source_frame_height=height,
         unit_type=request.unit_type,
         frames=request.lenticular_frames,
         strip_width=request.lenticular_strip_width,
@@ -380,6 +396,10 @@ def _build_lenticular_response(
             ],
         }
     return {
+        "source_frame_width": plan.source_frame_width,
+        "source_frame_height": plan.source_frame_height,
+        "physical_build_width": plan.physical_build_width,
+        "physical_build_height": plan.physical_build_height,
         "frames": plan.frames,
         "strip_width": plan.strip_width,
         "direction": plan.direction,
@@ -512,26 +532,28 @@ def _build_color_quality_response(
     error_heatmap_path: Path,
     source_noise_heatmap_path: Path,
 ) -> dict[str, object]:
-    rows = []
+    rows: list[ColorQualityRow] = []
     with color_mapping_path.open(newline="", encoding="utf-8") as csv_file:
-        for row in csv.DictReader(csv_file):
-            item = {
-                "lego_name": row["lego_name"],
-                "rgb": row["rgb"],
-                "count": int(row["count"]),
-                "percent": float(row["percent"]),
-                "avg_source_rgb": row["avg_source_rgb"],
-                "distance_model": row.get("distance_model", "rgb"),
-                "avg_distance": float(row["avg_distance"]),
-                "max_distance": float(row["max_distance"]),
-                "avg_rgb_distance": float(row.get("avg_rgb_distance") or row["avg_distance"]),
-                "rgb_disagreement_cells": int(row.get("rgb_disagreement_cells") or 0),
-                "avg_source_spread": float(row["avg_source_spread"]),
-                "near_miss_cells": int(row["near_miss_cells"]),
-                "most_common_runner_up": row["most_common_runner_up"],
-                "most_common_rgb_runner_up": row.get(
+        for csv_row in csv.DictReader(csv_file):
+            item: ColorQualityRow = {
+                "lego_name": csv_row["lego_name"],
+                "rgb": csv_row["rgb"],
+                "count": int(csv_row["count"]),
+                "percent": float(csv_row["percent"]),
+                "avg_source_rgb": csv_row["avg_source_rgb"],
+                "distance_model": csv_row.get("distance_model", "rgb"),
+                "avg_distance": float(csv_row["avg_distance"]),
+                "max_distance": float(csv_row["max_distance"]),
+                "avg_rgb_distance": float(
+                    csv_row.get("avg_rgb_distance") or csv_row["avg_distance"]
+                ),
+                "rgb_disagreement_cells": int(csv_row.get("rgb_disagreement_cells") or 0),
+                "avg_source_spread": float(csv_row["avg_source_spread"]),
+                "near_miss_cells": int(csv_row["near_miss_cells"]),
+                "most_common_runner_up": csv_row["most_common_runner_up"],
+                "most_common_rgb_runner_up": csv_row.get(
                     "most_common_rgb_runner_up",
-                    row["most_common_runner_up"],
+                    csv_row["most_common_runner_up"],
                 ),
             }
             rows.append(item)
@@ -576,8 +598,8 @@ def _build_color_quality_response(
     }
 
 
-def _build_color_quality_recommendations(rows: list[dict[str, object]]) -> list[dict[str, object]]:
-    recommendations = []
+def _build_color_quality_recommendations(rows: list[ColorQualityRow]) -> list[dict[str, object]]:
+    recommendations: list[dict[str, object]] = []
     for row in rows:
         count = int(row["count"])
         percent = float(row["percent"])
@@ -666,12 +688,12 @@ def _build_color_quality_recommendations(rows: list[dict[str, object]]) -> list[
                 )
             )
 
-    recommendations.sort(key=lambda item: (-int(item["severity"]), str(item["lego_name"])))
+    recommendations.sort(key=lambda item: (-cast(int, item["severity"]), str(item["lego_name"])))
     return recommendations[:8]
 
 
 def _color_recommendation(
-    row: dict[str, object],
+    row: ColorQualityRow,
     kind: str,
     title: str,
     reason: str,

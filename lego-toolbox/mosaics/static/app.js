@@ -1,6 +1,7 @@
 const imageInput = document.querySelector("#image-input");
 const primaryImageLabel = document.querySelector("#primary-image-label");
 const sourcePreview = document.querySelector("#source-preview");
+const sourceSizeSummary = document.querySelector("#source-size-summary");
 const form = document.querySelector("#mosaic-form");
 const generateButton = document.querySelector("#generate-button");
 const previewButton = document.querySelector("#preview-button");
@@ -34,6 +35,7 @@ const paletteUsedList = document.querySelector("#palette-used-list");
 const paletteUnusedList = document.querySelector("#palette-unused-list");
 const paletteNotConsideredList = document.querySelector("#palette-not-considered-list");
 const colorQualitySummary = document.querySelector("#color-quality-summary");
+const colorQualityBadge = document.querySelector("#color-quality-badge");
 const colorQualityRecommendations = document.querySelector("#color-quality-recommendations");
 const colorQualityWarnings = document.querySelector("#color-quality-warnings");
 const colorQualityHeatmaps = document.querySelector("#color-quality-heatmaps");
@@ -50,12 +52,14 @@ const lenticularOddColumnsFrameSelect = document.querySelector("#lenticular-odd-
 const lenticularFrame2Input = document.querySelector("#lenticular-frame-2-input");
 const lenticularFrame2Preview = document.querySelector("#lenticular-frame-2-preview");
 const lenticularSummary = document.querySelector("#lenticular-summary");
+const lenticularBuildNote = document.querySelector("#lenticular-build-note");
 const lenticularPreparedFrames = document.querySelector("#lenticular-prepared-frames");
 const lenticularTable = document.querySelector("#lenticular-table");
 const lenticularWarnings = document.querySelector("#lenticular-warnings");
 
 let selectedFile = null;
 let selectedImageData = null;
+let sourceImageSize = null;
 let sourceFilename = null;
 let latestResult = null;
 let pendingProject = null;
@@ -196,14 +200,33 @@ clearInventoryButton.addEventListener("click", () => {
 imageInput.addEventListener("change", () => {
   selectedFile = imageInput.files[0] || null;
   selectedImageData = null;
+  sourceImageSize = null;
   sourceFilename = selectedFile?.name || null;
   if (!selectedFile) {
     sourcePreview.style.display = "none";
+    updateSourceSizeSummary();
     return;
   }
+  sourcePreview.onload = () => {
+    sourceImageSize = {
+      width: sourcePreview.naturalWidth,
+      height: sourcePreview.naturalHeight,
+    };
+    updateSourceSizeSummary();
+  };
   sourcePreview.src = URL.createObjectURL(selectedFile);
   sourcePreview.style.display = "block";
 });
+
+for (const input of [
+  document.querySelector("#target-width"),
+  document.querySelector("#chunk-size"),
+  document.querySelector("#crop-to-16"),
+  document.querySelector("#crop-zoom"),
+]) {
+  input.addEventListener("input", updateSourceSizeSummary);
+  input.addEventListener("change", updateSourceSizeSummary);
+}
 
 document.querySelector("#select-all").addEventListener("click", () => {
   document.querySelectorAll("input[name='selected-color']").forEach((input) => {
@@ -553,11 +576,20 @@ function applyProject(project) {
   selectedFile = null;
   selectedImageData = project.source?.image_data || project.lenticular_frames?.[1]?.imageData || null;
   sourceFilename = project.source?.filename || project.lenticular_frames?.[1]?.filename || null;
+  sourceImageSize = null;
   if (selectedImageData) {
+    sourcePreview.onload = () => {
+      sourceImageSize = {
+        width: sourcePreview.naturalWidth,
+        height: sourcePreview.naturalHeight,
+      };
+      updateSourceSizeSummary();
+    };
     sourcePreview.src = selectedImageData;
     sourcePreview.style.display = "block";
   } else {
     sourcePreview.style.display = "none";
+    updateSourceSizeSummary();
   }
 
   inventoryCsvText = project.inventory?.csv_text || null;
@@ -632,6 +664,42 @@ function updateProjectMode() {
     );
   }
   updateLenticularFramePreviews();
+}
+
+function updateSourceSizeSummary() {
+  if (!sourceImageSize) {
+    sourceSizeSummary.textContent = "Choose an image to preview expected mosaic dimensions.";
+    sourceSizeSummary.classList.remove("source-size-warning");
+    return;
+  }
+
+  const targetWidth = numberValue("#target-width");
+  const chunkSize = numberValue("#chunk-size");
+  const cropToChunks = document.querySelector("#crop-to-16").checked;
+  const rawHeight = Math.max(
+    1,
+    Math.round(targetWidth * (sourceImageSize.height / sourceImageSize.width)),
+  );
+  const croppedHeight =
+    cropToChunks && chunkSize > 0
+      ? Math.max(chunkSize, Math.floor(rawHeight / chunkSize) * chunkSize)
+      : rawHeight;
+  const finalHeight = Math.min(rawHeight, croppedHeight);
+  const pieces = targetWidth * finalHeight;
+  const parts = [
+    `Source ${sourceImageSize.width} x ${sourceImageSize.height}px.`,
+    `At ${targetWidth} studs wide, expected output is ${targetWidth} x ${finalHeight} studs ` +
+      `(${pieces.toLocaleString()} pieces).`,
+  ];
+
+  if (cropToChunks && finalHeight !== rawHeight) {
+    parts.push(`Height crops from ${rawHeight} to ${finalHeight} studs to fit ${chunkSize}-stud chunks.`);
+    sourceSizeSummary.classList.add("source-size-warning");
+  } else {
+    sourceSizeSummary.classList.remove("source-size-warning");
+  }
+
+  sourceSizeSummary.textContent = parts.join(" ");
 }
 
 async function loadLenticularFrame(frameNumber, input, preview) {
@@ -755,11 +823,13 @@ function renderColorQuality(quality) {
 
   if (!quality) {
     colorQualitySummary.textContent = "Generate a mosaic to inspect color quality.";
+    updateColorQualityBadge(0);
     return;
   }
 
   const colors = quality.colors || [];
   const recommendations = quality.recommendations || [];
+  updateColorQualityBadge(recommendations.length);
   colorQualitySummary.textContent =
     `${quality.total_cells.toLocaleString()} cells across ${colors.length} used colors. ` +
     `${quality.distance_model === "lab" ? "Perceptual Lab" : "RGB"} distance is active; ` +
@@ -820,6 +890,12 @@ function renderColorQuality(quality) {
   }
 }
 
+function updateColorQualityBadge(count) {
+  colorQualityBadge.textContent = count.toLocaleString();
+  colorQualityBadge.classList.toggle("hidden", count === 0);
+  colorQualityBadge.classList.toggle("tab-badge-warning", count > 0);
+}
+
 function renderColorQualityRecommendations(recommendations) {
   if (recommendations.length === 0) {
     const empty = document.createElement("div");
@@ -856,6 +932,8 @@ function renderLenticularPlan(plan) {
   lenticularTable.innerHTML = "";
   lenticularWarnings.innerHTML = "";
   lenticularPreparedFrames.innerHTML = "";
+  lenticularBuildNote.classList.add("hidden");
+  lenticularBuildNote.textContent = "";
   if (!plan) {
     lenticularSummary.textContent = "Switch Project mode to Lenticular planning and generate to see a striping estimate.";
     return;
@@ -898,6 +976,14 @@ function renderLenticularPlan(plan) {
 
   if (plan.build_map) {
     const buildMap = plan.build_map;
+    const sourceWidth = plan.source_frame_width || buildMap.width;
+    const sourceHeight = plan.source_frame_height || buildMap.height;
+    const physicalWidth = plan.physical_build_width || buildMap.width;
+    const physicalHeight = plan.physical_build_height || buildMap.height;
+    lenticularBuildNote.classList.remove("hidden");
+    lenticularBuildNote.textContent =
+      `The physical build is ${physicalWidth} x ${physicalHeight} studs. ` +
+      `${plan.frames} ${sourceWidth} x ${sourceHeight}-stud source view grids are interleaved into this build.`;
     const chunkCount = (buildMap.chunks || []).length;
     const card = document.createElement("a");
     card.className = "prepared-frame-card stitched-preview-card";

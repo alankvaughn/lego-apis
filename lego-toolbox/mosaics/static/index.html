@@ -48,6 +48,9 @@
           <div class="preview-frame">
             <img id="source-preview" alt="Selected source preview">
           </div>
+          <div id="source-size-summary" class="source-size-summary" aria-live="polite">
+            Choose an image to preview expected mosaic dimensions.
+          </div>
 
           <div class="field-grid">
             <label>
@@ -262,7 +265,9 @@
           <div class="tabs">
             <button class="tab active" data-tab="parts">Parts</button>
             <button class="tab" data-tab="palette-diagnostics">Palette</button>
-            <button class="tab" data-tab="color-quality">Color Quality</button>
+            <button class="tab" data-tab="color-quality">
+              Color Quality <span id="color-quality-badge" class="tab-badge hidden">0</span>
+            </button>
             <button class="tab" data-tab="inventory">Inventory</button>
             <button class="tab" data-tab="lenticular">Lenticular</button>
             <button class="tab" data-tab="assets">Assets</button>
@@ -324,6 +329,7 @@
 
           <div id="lenticular-tab" class="tab-panel hidden">
             <div id="lenticular-summary" class="inventory-summary"></div>
+            <div id="lenticular-build-note" class="build-note hidden"></div>
             <div id="lenticular-prepared-frames" class="prepared-frame-grid"></div>
             <table>
               <thead>

@@ -5,177 +5,30 @@ import json
 import math
 from collections import Counter
 from collections.abc import Iterable
-from dataclasses import asdict, dataclass
+from dataclasses import asdict
 from io import StringIO
 from pathlib import Path
 
 import numpy as np
+from models import (
+    DEFAULT_COLOR_CATALOG,
+    DEFAULT_UNIT_PALETTES,
+    InventoryItem,
+    InventoryNeed,
+    LegoColor,
+    LenticularBuildMapAsset,
+    LenticularFrameAsset,
+    LenticularPlan,
+    LenticularStitchedAsset,
+    MosaicChunk,
+    MosaicOptions,
+    MosaicPart,
+    MosaicResult,
+    UnitPaletteColor,
+)
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, JpegImagePlugin
 
 _ = JpegImagePlugin
-
-DEFAULT_COLOR_CATALOG = Path(__file__).resolve().parent / "data" / "available_colors.csv"
-DEFAULT_UNIT_PALETTES = Path(__file__).resolve().parent / "data" / "unit_palettes.csv"
-
-
-@dataclass(frozen=True)
-class LegoColor:
-    lego_name: str
-    rgb: tuple[int, int, int]
-    rebrickable_name: str | None = None
-
-    @property
-    def hex(self) -> str:
-        return f"{self.rgb[0]:02X}{self.rgb[1]:02X}{self.rgb[2]:02X}"
-
-
-@dataclass(frozen=True)
-class UnitPaletteColor:
-    unit_type: str
-    unit_label: str
-    part_name: str
-    color_name: str
-    rgb: tuple[int, int, int]
-    finish: str
-    available_by_default: bool
-    rebrickable_name: str | None = None
-    notes: str | None = None
-
-    @property
-    def hex(self) -> str:
-        return f"{self.rgb[0]:02X}{self.rgb[1]:02X}{self.rgb[2]:02X}"
-
-
-@dataclass(frozen=True)
-class MosaicOptions:
-    target_width: int = 32
-    max_colors: int = 8
-    crop_to_16: bool = True
-    crop_focus_x: float = 0.5
-    crop_focus_y: float = 0.5
-    crop_zoom: float = 1.0
-    edge_enhance: bool = True
-    detail_enhance: bool = True
-    chunk_size: int = 16
-    stud_px: int = 20
-    random_state: int = 42
-    selected_colors: tuple[str, ...] = ()
-    unit_type: str = "cheese_slope_1x1"
-    include_transparent: bool = False
-    include_special: bool = False
-    color_distance_model: str = "lab"
-
-
-@dataclass(frozen=True)
-class MosaicPart:
-    index: int
-    lego_name: str
-    rgb: str
-    count: int
-
-
-@dataclass(frozen=True)
-class InventoryItem:
-    unit_type: str
-    color_name: str
-    rgb: str
-    quantity: int
-    source: str | None = None
-    notes: str | None = None
-
-
-@dataclass(frozen=True)
-class InventoryNeed:
-    unit_type: str
-    color_name: str
-    rgb: str
-    needed: int
-    available: int
-    missing: int
-    status: str
-
-
-@dataclass(frozen=True)
-class LenticularPlan:
-    frames: int
-    strip_width: int
-    direction: str
-    effective_viewing_angle: float
-    recommended_horizontal_scale: float
-    left_frame: int
-    right_frame: int
-    odd_columns_frame: int
-    even_columns_frame: int
-    cells_per_cycle: int
-    cycles: int
-    estimated_cells_by_frame: tuple[int, ...]
-    warnings: tuple[str, ...]
-
-
-@dataclass(frozen=True)
-class LenticularFrameAsset:
-    frame: int
-    source_filename: str
-    path: Path
-    width: int
-    height: int
-    horizontal_scale: float
-
-
-@dataclass(frozen=True)
-class LenticularStitchedAsset:
-    path: Path
-    width: int
-    height: int
-    strip_width: int
-    direction: str
-
-
-@dataclass(frozen=True)
-class LenticularBuildMapAsset:
-    numbered_mosaic_path: Path
-    clean_mosaic_path: Path
-    orientation_guide_path: Path
-    parts_csv_path: Path
-    cell_metadata_csv_path: Path
-    cell_color_diagnostics_path: Path
-    color_mapping_diagnostics_path: Path
-    error_heatmap_path: Path
-    source_noise_heatmap_path: Path
-    build_sheets_pdf_path: Path
-    width: int
-    height: int
-    parts: tuple[MosaicPart, ...]
-    unit_type: str
-    odd_columns_frame: int
-    even_columns_frame: int
-    chunks: tuple[MosaicChunk, ...]
-
-
-@dataclass(frozen=True)
-class MosaicChunk:
-    row: int
-    col: int
-    path: Path
-
-
-@dataclass(frozen=True)
-class MosaicResult:
-    output_dir: Path
-    width: int
-    height: int
-    parts: tuple[MosaicPart, ...]
-    numbered_mosaic_path: Path
-    clean_mosaic_path: Path
-    palette_path: Path
-    build_sheets_pdf_path: Path
-    parts_csv_path: Path
-    cell_color_diagnostics_path: Path
-    color_mapping_diagnostics_path: Path
-    error_heatmap_path: Path
-    source_noise_heatmap_path: Path
-    manifest_path: Path
-    chunks: tuple[MosaicChunk, ...]
 
 
 def load_color_catalog(path: Path = DEFAULT_COLOR_CATALOG) -> tuple[LegoColor, ...]:
@@ -303,8 +156,8 @@ def compare_inventory(
 
 
 def build_lenticular_plan(
-    width: int,
-    height: int,
+    source_frame_width: int,
+    source_frame_height: int,
     unit_type: str,
     frames: int,
     strip_width: int,
@@ -314,6 +167,8 @@ def build_lenticular_plan(
     right_frame: int = 2,
     odd_columns_frame: int = 1,
 ) -> LenticularPlan:
+    if source_frame_width < 1 or source_frame_height < 1:
+        raise ValueError("Lenticular source frame dimensions must be at least 1 stud.")
     if frames < 2:
         raise ValueError("Lenticular mode needs at least two frames.")
     if strip_width < 1:
@@ -331,8 +186,14 @@ def build_lenticular_plan(
     if odd_columns_frame < 1 or odd_columns_frame > frames:
         raise ValueError("Odd-columns frame must be within the frame count.")
 
-    axis_length = width if direction == "vertical" else height
-    cross_axis_length = height if direction == "vertical" else width
+    physical_build_width = (
+        source_frame_width * frames if direction == "vertical" else source_frame_width
+    )
+    physical_build_height = (
+        source_frame_height * frames if direction == "horizontal" else source_frame_height
+    )
+    axis_length = physical_build_width if direction == "vertical" else physical_build_height
+    cross_axis_length = physical_build_height if direction == "vertical" else physical_build_width
     cells_per_cycle = frames * strip_width
     cycles = math.ceil(axis_length / cells_per_cycle)
     counts = [0 for _ in range(frames)]
@@ -369,6 +230,10 @@ def build_lenticular_plan(
     )
 
     return LenticularPlan(
+        source_frame_width=source_frame_width,
+        source_frame_height=source_frame_height,
+        physical_build_width=physical_build_width,
+        physical_build_height=physical_build_height,
         frames=frames,
         strip_width=strip_width,
         direction=direction,
@@ -810,7 +675,11 @@ def _parse_hex_rgb(value: str) -> tuple[int, int, int]:
     cleaned = value.strip().lstrip("#")
     if len(cleaned) != 6:
         raise ValueError(f"Invalid RGB hex value: {value!r}")
-    return tuple(int(cleaned[i : i + 2], 16) for i in (0, 2, 4))
+    return (
+        int(cleaned[0:2], 16),
+        int(cleaned[2:4], 16),
+        int(cleaned[4:6], 16),
+    )
 
 
 def _parse_bool(value: str) -> bool:
@@ -1168,7 +1037,11 @@ def _render_mosaic(
 
     for row in range(height):
         for col in range(width):
-            color = tuple(int(channel) for channel in pixels[row, col])
+            color = (
+                int(pixels[row, col, 0]),
+                int(pixels[row, col, 1]),
+                int(pixels[row, col, 2]),
+            )
             center_x = col * stud_px + radius
             center_y = row * stud_px + radius
             bounds = (
@@ -1299,7 +1172,7 @@ def _add_lenticular_build_overlay(
             continue
         center_x = col * stud_px + stud_px // 2
         center_y = marker_band_px // 2
-        _draw_centered_text(draw, (center_x, center_y), "<", marker_font, (0, 0, 0, 255))
+        _draw_centered_text(draw, (center_x, center_y), "<", marker_font, (0, 0, 0))
 
     image.save(image_path)
 
@@ -1681,7 +1554,7 @@ def _draw_centered_text(
     draw: ImageDraw.ImageDraw,
     center: tuple[int, int],
     text: str,
-    font: ImageFont.ImageFont,
+    font: ImageFont.ImageFont | ImageFont.FreeTypeFont,
     fill: tuple[int, int, int] | str,
 ) -> None:
     bbox = draw.textbbox(center, text, font=font, anchor="mm")
@@ -1694,7 +1567,7 @@ def _draw_centered_text(
     )
 
 
-def _load_font(size: int) -> ImageFont.ImageFont:
+def _load_font(size: int) -> ImageFont.ImageFont | ImageFont.FreeTypeFont:
     for name in ("Arial.ttf", "Helvetica.ttc", "DejaVuSans.ttf"):
         try:
             return ImageFont.truetype(name, size)
