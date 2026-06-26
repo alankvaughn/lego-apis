@@ -1,0 +1,30 @@
+# CONTEXT.md
+
+This project is the LEGO API, data, provider, and normalization workspace.
+
+## Canonical Location
+
+`Projects/active/lego-apis/`
+
+## Project Role
+
+`lego-apis` owns provider research, API clients, scripts, normalized schemas, local raw/processed data, and integration helpers for LEGO-related services.
+
+This workspace is referenced by `lego-moc-backlog` through:
+
+`Projects/active/lego-moc-backlog/Shared Assets/Dashboard Data/integrations.json`
+
+That relationship is currently a readiness/status integration. Live API calls and local script bridge execution are disabled there.
+
+## Mosaic Studio Boundary
+
+`Projects/active/mosaic-studio/`
+
+Mosaic Studio is now a standalone app in a separate project. Shared LEGO color and element data should eventually be exposed through a stable dataset or interface rather than by making Mosaic Studio depend on generation scripts.
+
+## Known Follow-ups
+
+- Recreate or repair `.venv/` after migration; moved scripts still reference the old path.
+- Resolve existing `ruff` findings before treating lint as a clean validation gate.
+- Add or update ownership rules for raw data, processed data, generated outputs, and secrets.
+- Decide how shared color and element data should be exposed to Mosaic Studio and other consumers.

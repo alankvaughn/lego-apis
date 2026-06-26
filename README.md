@@ -2,11 +2,24 @@
 
 This workspace is organized for researching, integrating, and comparing LEGO-related APIs and services across multiple websites.
 
+Canonical workspace path:
+
+`Projects/active/lego-apis/`
+
+This project is the API/data/provider workspace. It was migrated whole from `Documents/Lego APIs` so existing behavior, local data, secrets, and generated outputs would remain intact before deeper refactoring.
+
+## Architectural Intent
+
+Mosaic Studio is now a standalone project at:
+
+`Projects/active/mosaic-studio/`
+
+Shared LEGO color or element data should eventually be exposed through a stable dataset or interface, not by making Mosaic Studio depend directly on generation scripts.
+
 ## Structure
 
 - `providers/` - site-specific integrations, notes, clients, scrapers, and API experiments.
 - `shared/` - common schemas, models, mappings, and HTTP helpers used across providers.
-- `lego-toolbox/mosaics/` - local LEGO Mosaic Studio app for flat mosaics, inventory-aware color planning, and early lenticular workflow support.
 - `data/` - local raw and processed data exports. Keep large or private files out of Git.
 - `docs/` - research notes, API observations, and design decisions.
 - `scripts/` - repeatable local commands for fetching, transforming, or validating data.
@@ -17,6 +30,13 @@ This workspace is organized for researching, integrating, and comparing LEGO-rel
 - `config/` - non-secret configuration templates.
 - `secrets/` - local-only credentials and tokens. This directory is ignored by Git.
 - `examples/` - runnable examples and usage snippets.
+
+## Governance
+
+- `AGENTS.md` - project-specific working rules for AI/collaborators.
+- `CONTEXT.md` - durable project context, migration state, and known follow-ups.
+- `DECISIONS.md` - decision log for migration and architectural direction.
+- `README.md` - human-facing project overview.
 
 ## Provider Starting Points
 

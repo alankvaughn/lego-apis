@@ -18,19 +18,17 @@ Rationale:
 
 ## 2026-06-25: Preserve Mosaic Studio In Place During Migration
 
-Mosaic Studio remains at:
-
-`lego-toolbox/mosaics/`
-
 Rationale:
 
 - The migration should preserve existing behavior first.
 - Mosaic Studio extraction is real work and should be planned separately.
 - Shared LEGO color and element data ownership is not settled yet.
 
-## 2026-06-25: Do Not Treat `lego-toolbox/` As Canonical
+Status: superseded by the 2026-06-26 retirement of the transitional toolbox directory.
 
-`lego-toolbox/` is transitional and should not become the long-term architecture.
+## 2026-06-25: Do Not Treat The Transitional Toolbox As Canonical
+
+The nested toolbox directory was transitional and should not become the long-term architecture.
 
 Intended future state:
 
@@ -38,13 +36,15 @@ Intended future state:
 
 Mosaic Studio should become a standalone app. Shared LEGO color or element data should eventually be exposed through a stable dataset or interface, not by making Mosaic Studio depend directly on generation scripts.
 
-## 2026-06-26: Retire `lego-toolbox/`
+Status: superseded by the 2026-06-26 retirement of the transitional toolbox directory.
 
-`lego-toolbox/` was evaluated and removed from `lego-apis`.
+## 2026-06-26: Retire The Transitional Toolbox Directory
+
+The transitional toolbox directory was evaluated and removed from `lego-apis`.
 
 Rationale:
 
-- `lego-toolbox/` was a transitional structure, not canonical architecture.
+- The nested toolbox was a transitional structure, not canonical architecture.
 - Mosaic Studio is now the standalone canonical app at `Projects/active/mosaic-studio/`.
 - `lego-apis` should remain focused on provider research, API clients, scripts, schemas, and local data workflows.
 
@@ -57,7 +57,20 @@ Assessment:
 - `scripts/test_brickscope_cli.sh`: deleted. It was an experimental `npx` wrapper, local checks showed Node/npm were not available, and no active workflow depends on it.
 - `samples/`: deleted. No active lego-apis tests depend on the sample image location.
 - `output/`: deleted. It contained generated historical artifacts, including Mosaic Studio outputs, with no specific file requiring preservation.
-- `tests/test_mosaics.py`: deleted from `lego-apis` because it only exercised the retired `lego-toolbox/mosaics/` copy. Mosaic Studio validation now belongs to the standalone `mosaic-studio` project.
+- `tests/test_mosaics.py`: deleted from `lego-apis` because it only exercised the retired Mosaic Studio copy. Mosaic Studio validation now belongs to the standalone `mosaic-studio` project.
+
+Scope: project
+
+Status: active
+
+## 2026-06-26: Flag `CLAUDE.md` For Dedicated Review
+
+`CLAUDE.md` was updated only where it referenced the retired transitional toolbox location.
+
+Rationale:
+
+- The file still describes Mosaic Studio implementation details, task queues, and broken-state notes that now belong to the standalone Mosaic Studio project context.
+- Rewriting those sections during this retirement would exceed the cleanup scope.
 
 Scope: project
 
