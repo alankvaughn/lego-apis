@@ -1,0 +1,64 @@
+# Decision Log
+
+## 2026-06-25: Migrate To Canonical Active Workspace
+
+Canonical project path:
+
+`Projects/active/lego-apis/`
+
+The project was moved from:
+
+`Documents/Lego APIs`
+
+Rationale:
+
+- `lego-apis` is a real project and belongs in the canonical `Projects/active/` workspace.
+- The workspace contains provider integrations, scripts, docs, data, tests, secrets, and local outputs.
+- Moving the whole folder preserves current behavior and local state before deeper cleanup.
+
+## 2026-06-25: Preserve Mosaic Studio In Place During Migration
+
+Mosaic Studio remains at:
+
+`lego-toolbox/mosaics/`
+
+Rationale:
+
+- The migration should preserve existing behavior first.
+- Mosaic Studio extraction is real work and should be planned separately.
+- Shared LEGO color and element data ownership is not settled yet.
+
+## 2026-06-25: Do Not Treat `lego-toolbox/` As Canonical
+
+`lego-toolbox/` is transitional and should not become the long-term architecture.
+
+Intended future state:
+
+`Projects/active/mosaic-studio/`
+
+Mosaic Studio should become a standalone app. Shared LEGO color or element data should eventually be exposed through a stable dataset or interface, not by making Mosaic Studio depend directly on generation scripts.
+
+## 2026-06-26: Retire `lego-toolbox/`
+
+`lego-toolbox/` was evaluated and removed from `lego-apis`.
+
+Rationale:
+
+- `lego-toolbox/` was a transitional structure, not canonical architecture.
+- Mosaic Studio is now the standalone canonical app at `Projects/active/mosaic-studio/`.
+- `lego-apis` should remain focused on provider research, API clients, scripts, schemas, and local data workflows.
+
+Assessment:
+
+- `mosaics/`: deleted. It was an older, now-diverged Mosaic Studio copy superseded by `Projects/active/mosaic-studio/`; no code or data was migrated from it.
+- `docs/brickognize-brickscope-notes.md`: migrated to `docs/research/brickognize-brickscope-notes.md` because it contains unique recognition-provider notes and command observations.
+- `docs/identifier_mapping_observations.md`: migrated to `docs/research/identifier-mapping-observations.md` because it captures unresolved identifier-mapping questions for future Brickognize/Brickscope output.
+- `scripts/test_brickognize_direct.py`: migrated to `scripts/test_brickognize_direct.py` because it is a small functional direct Brickognize smoke-test script. Its default output path now uses ignored raw data under `data/raw/brickognize/`.
+- `scripts/test_brickscope_cli.sh`: deleted. It was an experimental `npx` wrapper, local checks showed Node/npm were not available, and no active workflow depends on it.
+- `samples/`: deleted. No active lego-apis tests depend on the sample image location.
+- `output/`: deleted. It contained generated historical artifacts, including Mosaic Studio outputs, with no specific file requiring preservation.
+- `tests/test_mosaics.py`: deleted from `lego-apis` because it only exercised the retired `lego-toolbox/mosaics/` copy. Mosaic Studio validation now belongs to the standalone `mosaic-studio` project.
+
+Scope: project
+
+Status: active

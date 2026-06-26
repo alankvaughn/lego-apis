@@ -8,7 +8,7 @@ Current status: scaffold created, but no local LEGO image has been tested yet.
 
 | Field | Direct Brickognize | Brickscope CLI | Useful for PAB/XML? | Notes |
 |---|---:|---:|---:|---|
-| BrickLink part ID | unknown | unknown | yes | Confirm with `output/brickognize_raw_response.json` and `output/brickscope_cli_output.txt`. |
+| BrickLink part ID | unknown | unknown | yes | Confirm with `data/raw/brickognize/brickognize_raw_response.json` and any future Brickscope CLI output. |
 | BrickOwl link | unknown | unknown | maybe | Direct schema exposes `external_sites`; confirm real names and URL formats. BrickOwl API key is available for follow-up enrichment. |
 | BrickOwl item ID | unknown | unknown | maybe | Do not infer from links until real Brickognize/Brickscope output is inspected. |
 | Brickset set ID | unknown | unknown | maybe | Brickset details are available for follow-up set enrichment; only relevant when recognition yields set candidates. |

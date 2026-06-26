@@ -150,14 +150,14 @@ The general MCP `brickognize_identify` tool accepts:
 No local LEGO image has been tested yet. Put candidate images under:
 
 ```text
-lego-toolbox/samples/images/
+fixtures/images/
 ```
 
 Then record exact paths here after running tests.
 
 ## Local Environment Checks
 
-- 2026-06-16: `python3 -m py_compile lego-toolbox/scripts/test_brickognize_direct.py` passed.
+- 2026-06-16: `python3 -m py_compile lego-toolbox/scripts/test_brickognize_direct.py` passed before toolbox retirement.
 - 2026-06-16: Direct script missing-image check failed clearly with `ERROR: image does not exist`.
 - 2026-06-16: Brickscope wrapper missing-image check failed clearly with `ERROR: image does not exist`.
 - 2026-06-16: `npx -y brickscope --help` could not run because `npx` was not found on PATH.
@@ -168,10 +168,10 @@ Then record exact paths here after running tests.
 No raw recognition response captured yet. Expected direct API output path:
 
 ```text
-lego-toolbox/output/brickognize_raw_response.json
+data/raw/brickognize/brickognize_raw_response.json
 ```
 
-Expected Brickscope CLI output path:
+Former Brickscope CLI output path before toolbox retirement:
 
 ```text
 lego-toolbox/output/brickscope_cli_output.txt

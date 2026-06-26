@@ -13,8 +13,8 @@ import uuid
 from pathlib import Path
 
 API_BASE_URL = "https://api.brickognize.com"
-TOOLBOX_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_OUTPUT_PATH = TOOLBOX_ROOT / "output" / "brickognize_raw_response.json"
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_OUTPUT_PATH = PROJECT_ROOT / "data" / "raw" / "brickognize" / "brickognize_raw_response.json"
 ENDPOINTS = {
     "general": "/predict/",
     "part": "/predict/parts/",
@@ -80,7 +80,7 @@ def main() -> int:
         headers={
             "Content-Type": content_type,
             "Accept": "application/json",
-            "User-Agent": "lego-toolbox-brickognize-test/0.1",
+            "User-Agent": "lego-apis-brickognize-test/0.1",
         },
         method="POST",
     )
