@@ -9,8 +9,7 @@ data/raw/*
 data/processed/*
 !data/raw/README.md
 !data/processed/README.md
-lego-toolbox/output/*
-!lego-toolbox/output/README.md
+outputs/
 
 # Common local/runtime files
 .DS_Store
