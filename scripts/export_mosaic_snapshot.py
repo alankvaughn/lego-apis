@@ -205,6 +205,7 @@ def export_rows(
     exported.sort(
         key=lambda pair: (
             UNIT_ORDER_INDEX[pair[0]["unit_type"]],
+            pair[0]["finish"] != "opaque",
             pair[0]["color_name"].casefold(),
             str(pair[1]["rebrickable_color_id"]),
             pair[0]["rgb"],
