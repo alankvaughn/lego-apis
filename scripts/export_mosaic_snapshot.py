@@ -1,0 +1,352 @@
+#!/usr/bin/env python3
+"""Export and verify the versioned Mosaic Studio unit-palette snapshot."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_SOURCE = (
+    PROJECT_ROOT
+    / "data"
+    / "processed"
+    / "lego-com"
+    / "pick-a-brick"
+    / "unit-color-availability.json"
+)
+DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "outputs" / "mosaic-dataset"
+CSV_NAME = "unit_palettes.csv"
+MANIFEST_NAME = "manifest.json"
+CSV_FIELDS = (
+    "unit_type",
+    "unit_label",
+    "part_name",
+    "color_name",
+    "rebrickable_name",
+    "rgb",
+    "finish",
+    "available_by_default",
+    "notes",
+)
+UNIT_ORDER = (
+    "round_plate_1x1",
+    "square_plate_1x1",
+    "round_tile_1x1",
+    "square_tile_1x1",
+    "cheese_slope_1x1",
+)
+UNIT_ORDER_INDEX = {unit_type: index for index, unit_type in enumerate(UNIT_ORDER)}
+KNOWN_OPAQUE_REBRICKABLE_NAMES = frozenset(
+    {
+        "Black",
+        "Blue",
+        "Bright Green",
+        "Bright Light Blue",
+        "Bright Light Orange",
+        "Bright Light Yellow",
+        "Bright Pink",
+        "Coral",
+        "Dark Azure",
+        "Dark Blue",
+        "Dark Bluish Gray",
+        "Dark Brown",
+        "Dark Green",
+        "Dark Orange",
+        "Dark Pink",
+        "Dark Purple",
+        "Dark Red",
+        "Dark Tan",
+        "Dark Turquoise",
+        "Green",
+        "Lavender",
+        "Light Aqua",
+        "Light Bluish Gray",
+        "Light Nougat",
+        "Lime",
+        "Magenta",
+        "Medium Azure",
+        "Medium Blue",
+        "Medium Lavender",
+        "Medium Nougat",
+        "Nougat",
+        "Olive Green",
+        "Orange",
+        "Red",
+        "Reddish Brown",
+        "Reddish Orange",
+        "Sand Blue",
+        "Sand Green",
+        "Tan",
+        "Vibrant Yellow",
+        "Warm Pink",
+        "White",
+        "Yellow",
+        "Yellowish Green",
+    }
+)
+
+
+class ExportError(ValueError):
+    """Raised when source data or a promoted bundle violates the v1 contract."""
+
+
+def sha256_path(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def classify_finish(rebrickable_name: str) -> str:
+    if rebrickable_name.startswith(("Trans-", "Opal Trans-")):
+        return "transparent"
+    if rebrickable_name.startswith(("Metallic ", "Pearl ", "Glow in Dark ")):
+        return "special"
+    if rebrickable_name == "Flat Silver":
+        return "special"
+    if rebrickable_name in KNOWN_OPAQUE_REBRICKABLE_NAMES:
+        return "opaque"
+    raise ExportError(f"Unknown finish classification for {rebrickable_name!r}.")
+
+
+def require(row: dict[str, Any], field: str) -> Any:
+    value = row.get(field)
+    if value is None or value == "" or value == []:
+        raise ExportError(f"Available provider row is missing required field {field!r}.")
+    return value
+
+
+def normalize_rgb(value: Any) -> str:
+    rgb = str(value).strip().lstrip("#").upper()
+    if len(rgb) != 6:
+        raise ExportError(f"Invalid RGB value {value!r}.")
+    try:
+        int(rgb, 16)
+    except ValueError as exc:
+        raise ExportError(f"Invalid RGB value {value!r}.") from exc
+    return rgb
+
+
+def source_rows(report: dict[str, Any]) -> list[dict[str, Any]]:
+    if report.get("document_type") != "unit_color_availability":
+        raise ExportError("Unsupported source document type.")
+    rows = report.get("rows")
+    if not isinstance(rows, list):
+        raise ExportError("Source report must contain a rows list.")
+    return rows
+
+
+def export_rows(
+    report: dict[str, Any],
+) -> tuple[list[dict[str, str]], list[dict[str, Any]]]:
+    exported: list[tuple[dict[str, str], dict[str, Any]]] = []
+    consumer_keys: set[tuple[str, str]] = set()
+
+    for provider_row in source_rows(report):
+        if provider_row.get("availability") != "AVAILABLE" or not provider_row.get("pab_available"):
+            continue
+
+        unit_type = str(require(provider_row, "unit_type"))
+        if unit_type not in UNIT_ORDER_INDEX:
+            raise ExportError(f"Unsupported unit type {unit_type!r}.")
+        color_name = str(require(provider_row, "lego_color_name"))
+        consumer_key = (unit_type, color_name)
+        if consumer_key in consumer_keys:
+            raise ExportError(f"Duplicate consumer key {consumer_key!r}.")
+        consumer_keys.add(consumer_key)
+
+        rebrickable_name = str(require(provider_row, "rebrickable_color_name"))
+        finish = classify_finish(rebrickable_name)
+        rgb = normalize_rgb(require(provider_row, "color_hex"))
+        element_id = str(require(provider_row, "element_id"))
+        design_id = str(require(provider_row, "design_id"))
+        rebrickable_color_id = require(provider_row, "rebrickable_color_id")
+        source_part_nums = [str(value) for value in require(provider_row, "source_part_nums")]
+        element_ids = [str(value) for value in require(provider_row, "element_ids")]
+        available_element_ids = [
+            str(value) for value in require(provider_row, "available_element_ids")
+        ]
+        price = str(require(provider_row, "price"))
+
+        csv_row = {
+            "unit_type": unit_type,
+            "unit_label": str(require(provider_row, "unit_label")),
+            "part_name": str(require(provider_row, "part_name")),
+            "color_name": color_name,
+            "rebrickable_name": "" if rebrickable_name == color_name else rebrickable_name,
+            "rgb": rgb,
+            "finish": finish,
+            "available_by_default": "true" if finish == "opaque" else "false",
+            "notes": (
+                f"Pick a Brick available; element_id={element_id}; "
+                f"source_part_nums={';'.join(source_part_nums)}; price={price}"
+            ),
+        }
+        provider_ids = {
+            "unit_type": unit_type,
+            "color_name": color_name,
+            "rgb": rgb,
+            "rebrickable_color_id": rebrickable_color_id,
+            "element_id": element_id,
+            "element_ids": element_ids,
+            "available_element_ids": available_element_ids,
+            "design_id": design_id,
+        }
+        exported.append((csv_row, provider_ids))
+
+    exported.sort(
+        key=lambda pair: (
+            UNIT_ORDER_INDEX[pair[0]["unit_type"]],
+            pair[0]["color_name"].casefold(),
+            str(pair[1]["rebrickable_color_id"]),
+            pair[0]["rgb"],
+        )
+    )
+    return [pair[0] for pair in exported], [pair[1] for pair in exported]
+
+
+def write_csv(path: Path, rows: list[dict[str, str]]) -> None:
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def git_commit() -> str:
+    git_dir = PROJECT_ROOT / ".git"
+    head = (git_dir / "HEAD").read_text(encoding="utf-8").strip()
+    if not head.startswith("ref: "):
+        return head
+    ref = head.removeprefix("ref: ")
+    loose_ref = git_dir / ref
+    if loose_ref.is_file():
+        return loose_ref.read_text(encoding="utf-8").strip()
+    packed_refs = git_dir / "packed-refs"
+    if packed_refs.is_file():
+        for line in packed_refs.read_text(encoding="utf-8").splitlines():
+            if line and not line.startswith(("#", "^")):
+                commit, packed_ref = line.split(" ", 1)
+                if packed_ref == ref:
+                    return commit
+    raise ExportError(f"Could not resolve Git commit for {ref}.")
+
+
+def source_document_name(source_path: Path) -> str:
+    try:
+        return str(source_path.relative_to(PROJECT_ROOT))
+    except ValueError:
+        return source_path.name
+
+
+def build_manifest(
+    source_path: Path,
+    report: dict[str, Any],
+    rows: list[dict[str, str]],
+    provider_ids: list[dict[str, Any]],
+    csv_path: Path,
+    exported_at: str,
+) -> dict[str, Any]:
+    return {
+        "schema_version": 1,
+        "dataset": "mosaic-unit-palettes",
+        "exported_at": exported_at,
+        "provider_fetched_at": require(report, "fetched_at"),
+        "provider_locale": "en-us",
+        "source_repository": "lego-apis",
+        "source_commit": git_commit(),
+        "source_document": source_document_name(source_path),
+        "source_sha256": sha256_path(source_path),
+        "source_row_count": len(source_rows(report)),
+        "exported_row_count": len(rows),
+        "availability_policy": "exact AVAILABLE rows only",
+        "finish_policy_version": 1,
+        "ordering_policy_version": 1,
+        "unit_order": list(UNIT_ORDER),
+        "provider_ids": provider_ids,
+        "files": {
+            CSV_NAME: {
+                "sha256": sha256_path(csv_path),
+                "rows": len(rows),
+            }
+        },
+    }
+
+
+def write_manifest(path: Path, manifest: dict[str, Any]) -> None:
+    path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def verify_bundle(bundle_dir: Path) -> None:
+    manifest_path = bundle_dir / MANIFEST_NAME
+    csv_path = bundle_dir / CSV_NAME
+    if not manifest_path.is_file() or not csv_path.is_file():
+        raise ExportError(f"Bundle must contain {CSV_NAME} and {MANIFEST_NAME}.")
+
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("schema_version") != 1:
+        raise ExportError("Unsupported manifest schema version.")
+    file_record = (manifest.get("files") or {}).get(CSV_NAME)
+    if not isinstance(file_record, dict):
+        raise ExportError(f"Manifest is missing the {CSV_NAME} file record.")
+    if sha256_path(csv_path) != file_record.get("sha256"):
+        raise ExportError(f"Checksum mismatch for {CSV_NAME}.")
+
+    with csv_path.open(newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        if tuple(reader.fieldnames or ()) != CSV_FIELDS:
+            raise ExportError("Exported CSV fields do not match schema version 1.")
+        rows = list(reader)
+    if len(rows) != file_record.get("rows") or len(rows) != manifest.get("exported_row_count"):
+        raise ExportError("Exported CSV row count does not match the manifest.")
+    if len(manifest.get("provider_ids") or []) != len(rows):
+        raise ExportError("Provider ID provenance count does not match exported rows.")
+
+
+def export_snapshot(source_path: Path, output_dir: Path, exported_at: str | None = None) -> None:
+    report = json.loads(source_path.read_text(encoding="utf-8"))
+    rows, provider_ids = export_rows(report)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    csv_path = output_dir / CSV_NAME
+    manifest_path = output_dir / MANIFEST_NAME
+    write_csv(csv_path, rows)
+    manifest = build_manifest(
+        source_path,
+        report,
+        rows,
+        provider_ids,
+        csv_path,
+        exported_at or datetime.now(UTC).isoformat(),
+    )
+    write_manifest(manifest_path, manifest)
+    verify_bundle(output_dir)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Export or verify the versioned Mosaic Studio dataset snapshot."
+    )
+    parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE)
+    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
+    parser.add_argument("--verify", type=Path, metavar="BUNDLE")
+    args = parser.parse_args()
+    try:
+        if args.verify:
+            verify_bundle(args.verify)
+            print(f"Verified Mosaic Studio dataset bundle: {args.verify}")
+        else:
+            export_snapshot(args.source.resolve(), args.output_dir.resolve())
+            print(f"Exported Mosaic Studio dataset bundle: {args.output_dir}")
+    except (ExportError, FileNotFoundError, json.JSONDecodeError) as exc:
+        parser.error(str(exc))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
