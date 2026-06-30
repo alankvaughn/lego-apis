@@ -174,6 +174,7 @@ def export_rows(
             str(value) for value in require(provider_row, "available_element_ids")
         ]
         price = str(require(provider_row, "price"))
+        currency = str(require(provider_row, "currency"))
 
         csv_row = {
             "unit_type": unit_type,
@@ -186,7 +187,7 @@ def export_rows(
             "available_by_default": "true" if finish == "opaque" else "false",
             "notes": (
                 f"Pick a Brick available; element_id={element_id}; "
-                f"source_part_nums={';'.join(source_part_nums)}; price={price}"
+                f"source_part_nums={';'.join(source_part_nums)}; price={price} {currency}"
             ),
         }
         provider_ids = {
@@ -214,7 +215,7 @@ def export_rows(
 
 def write_csv(path: Path, rows: list[dict[str, str]]) -> None:
     with path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS, lineterminator="\n")
+        writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS, lineterminator="\r\n")
         writer.writeheader()
         writer.writerows(rows)
 

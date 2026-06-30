@@ -45,6 +45,7 @@ def report() -> dict:
                 "availability": "AVAILABLE",
                 "pab_available": True,
                 "price": "$0.05",
+                "currency": "USD",
                 "color_hex": "#000001",
                 "source_part_nums": ["6141"],
             },
@@ -62,6 +63,7 @@ def report() -> dict:
                 "availability": "AVAILABLE",
                 "pab_available": True,
                 "price": "$0.05",
+                "currency": "USD",
                 "color_hex": "#EEEEEE",
                 "source_part_nums": ["6141"],
             },
@@ -177,3 +179,5 @@ def test_csv_schema_and_order(exporter, report: dict, tmp_path: Path) -> None:
         rows = list(reader)
     assert tuple(reader.fieldnames or ()) == exporter.CSV_FIELDS
     assert [row["color_name"] for row in rows] == ["Black", "Transparent"]
+    assert rows[0]["notes"].endswith("price=$0.05 USD")
+    assert b"\r\n" in (output / exporter.CSV_NAME).read_bytes()
