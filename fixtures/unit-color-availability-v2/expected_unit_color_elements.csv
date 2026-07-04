@@ -1,0 +1,6 @@
+unit_type,rebrickable_color_id,color_name,element_id,design_id,is_best,source_part_nums
+round_plate_1x1,0,Black,9000001,4073,true,4073
+round_plate_1x1,80,Silver Metallic,9000801,,true,4073
+round_plate_1x1,41,Transparent,9000411,4073,false,4073;6141
+round_plate_1x1,41,Transparent,9000412,4073,true,4073;6141
+square_tile_1x1,4,Bright Red,9000401,3070,true,3070

@@ -1,0 +1,5 @@
+unit_type,unit_label,part_name,color_name,rebrickable_name,rebrickable_color_id,rgb,finish,available_by_default,price_cents,currency
+round_plate_1x1,1x1 round plate,Plate Round 1 x 1,Black,,0,000000,opaque,true,5,USD
+round_plate_1x1,1x1 round plate,Plate Round 1 x 1,Silver Metallic,Metallic Silver,80,A5A9B4,special,false,12,USD
+round_plate_1x1,1x1 round plate,Plate Round 1 x 1,Transparent,Trans-Clear,41,EEEEEE,transparent,false,6,USD
+square_tile_1x1,1x1 square tile,Tile 1 x 1,Bright Red,Red,4,C91A09,opaque,true,9,USD
