@@ -3,7 +3,22 @@
 Decision authority: `docs/product/hardening-architecture-review.md` (Q18–Q26).
 Same operating rules, do-not-stage list, canonical commands, rollback model, and
 RULINGS format as `CODEX-TASKS-PHASE1.md` — read that file first; only differences are
-stated here.
+stated here. Phase 1's Q1/Q4 ruling principles apply: verbatim mandated content controls
+over derived checks, and gates measure added source, not specification prose.
+
+> **Pre-execution amendments (owner + architect, 2026-07-03):** the secret grep gate is
+> scoped to JSON payloads (the original whole-directory form matched mandated README
+> prose), and Task 2's socket guard is specified as an autouse function-scoped fixture
+> (a session-scoped fixture cannot inspect per-test markers). Task 0 commits this
+> amended spec so the branch carries the text it was executed against.
+
+## Task 0 — Commit this amended spec
+
+Allowlist: `CODEX-TASKS-PHASE2.md`
+
+Commit the pre-amended file exactly as found in the working tree.
+
+Commit: `docs: amend phase 2 spec (grep gate scope, socket guard mechanism)`
 
 ## Purpose
 
@@ -61,10 +76,12 @@ Commit: `test: add synthetic unit-color-availability fixture`
 
 Allowlist: `tests/conftest.py` (new file)
 
-Autouse session fixture that monkeypatches `socket.socket.connect` (and
-`socket.create_connection`) to raise `RuntimeError("network access blocked in tests")`.
-Provide marker opt-out: tests marked `@pytest.mark.allow_network` are exempt (register
-the marker via `pytest_configure`). No current test uses the marker.
+Autouse **function-scoped** fixture that monkeypatches `socket.socket.connect` and
+`socket.create_connection` to raise `RuntimeError("network access blocked in tests")`,
+using pytest's `monkeypatch` fixture (automatic per-test restoration). Exemption
+mechanism: the fixture takes `request` and returns without patching when
+`request.node.get_closest_marker("allow_network")` is present. Register the marker via
+`pytest_configure`. No current test uses the marker.
 
 Commit: `test: block network access in the test suite by default`
 
@@ -126,8 +143,8 @@ appended Task 3 test).
 ```
 git diff pre-phase-2 --name-only | grep -E "^(data|outputs|secrets|docs/research)/"
 git diff pre-phase-2 | grep -n "alanvaughn"
-grep -rn "requests\.|httpx\.|urllib" tests/ fixtures/
-grep -rin "api[_-]?key\|token" fixtures/
+grep -rn "requests\.|httpx\.|urllib" tests/
+grep -rin "api[_-]?key\|token\|secret\|bearer" fixtures/ --include='*.json' --include='*.csv'
 ```
 
 ## Stop-and-ask conditions
