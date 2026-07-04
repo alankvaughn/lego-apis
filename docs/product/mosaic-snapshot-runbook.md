@@ -116,6 +116,55 @@ repositories. The Mosaic Studio commit message or body must reference the manife
 `source_commit`; the producer-side review must reference the consumer commit. Do not
 create runtime imports or links between repositories.
 
+## Schema v2 Promotion
+
+Schema v1 remains the default export until one complete schema v2 promotion cycle has
+passed review. For a v2 promotion, pin the timestamp as above and compare against the
+consumer's currently committed v2 bundle:
+
+```bash
+UV_CACHE_DIR=.uv-cache uv run python scripts/export_mosaic_snapshot.py \
+  --schema-version 2 \
+  --source data/processed/lego-com/pick-a-brick/unit-color-availability.json \
+  --output-dir outputs/mosaic-dataset-v2 \
+  --exported-at "$EXPORTED_AT" \
+  --diff-against ../mosaic-studio/data
+```
+
+Review `diff-summary.json` before promotion. Every palette and element addition or
+removal, finish reclassification, and price change must be understood and accepted.
+Check the manifest's `excluded_row_count` against the expected non-buyable population
+as a sanity check on the buyable-only filter.
+
+Unknown-finish handling is unchanged: stop, have the owner add the Rebrickable name to
+the producer's classification, add coverage, and bump `finish_policy_version`. Do not
+promote a guessed classification.
+
+Verify the v2 staging bundle:
+
+```bash
+UV_CACHE_DIR=.uv-cache uv run python scripts/export_mosaic_snapshot.py \
+  --verify outputs/mosaic-dataset-v2
+```
+
+Copy both CSVs and the manifest to the consumer; `diff-summary.json` is a review
+artifact, not part of the promoted bundle:
+
+```bash
+cp outputs/mosaic-dataset-v2/unit_palettes.csv ../mosaic-studio/data/unit_palettes.csv
+cp outputs/mosaic-dataset-v2/unit_color_elements.csv \
+  ../mosaic-studio/data/unit_color_elements.csv
+cp outputs/mosaic-dataset-v2/manifest.json ../mosaic-studio/data/manifest.json
+cd ../mosaic-studio
+UV_CACHE_DIR=.uv-cache uv run pytest tests/ -q
+```
+
+Commit the producer and consumer changes in their respective repositories. The
+consumer commit must reference the manifest's `source_commit`, and the producer review
+must reference the consumer commit. To roll back, revert the consumer snapshot commit;
+the prior two CSVs and manifest remain together in Git history. Re-run the Mosaic
+Studio tests after reverting.
+
 ## 7. Rollback
 
 If the promoted snapshot is rejected or causes a regression, revert the Mosaic Studio
