@@ -8,6 +8,7 @@ import csv
 import hashlib
 import json
 from datetime import UTC, datetime
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
@@ -134,6 +135,23 @@ def normalize_rgb(value: Any) -> str:
     return rgb
 
 
+def parse_price_cents(price: Any, currency: Any) -> int:
+    formatted_price = str(price).strip()
+    currency_code = str(currency).strip()
+    if len(currency_code) != 3 or not currency_code.isalpha() or not currency_code.isupper():
+        raise ExportError(f"Invalid ISO-4217 currency code {currency!r}.")
+    if formatted_price.startswith("$"):
+        formatted_price = formatted_price[1:]
+    try:
+        amount = Decimal(formatted_price)
+    except InvalidOperation as exc:
+        raise ExportError(f"Price {price!r} does not parse to exact minor units.") from exc
+    minor_units = amount * 100
+    if amount < 0 or minor_units != minor_units.to_integral_value():
+        raise ExportError(f"Price {price!r} does not parse to exact minor units.")
+    return int(minor_units)
+
+
 def source_rows(report: dict[str, Any]) -> list[dict[str, Any]]:
     if report.get("document_type") != "unit_color_availability":
         raise ExportError("Unsupported source document type.")
@@ -214,6 +232,95 @@ def export_rows(
     return [pair[0] for pair in exported], [pair[1] for pair in exported]
 
 
+def export_rows_v2(
+    report: dict[str, Any],
+) -> tuple[list[dict[str, str]], list[dict[str, str]], int]:
+    palette_rows: list[dict[str, str]] = []
+    element_rows: list[dict[str, str]] = []
+    consumer_keys: set[tuple[str, str]] = set()
+    excluded_count = 0
+
+    for provider_row in source_rows(report):
+        if provider_row.get("availability") != "AVAILABLE" or not provider_row.get("pab_available"):
+            excluded_count += 1
+            continue
+
+        unit_type = str(require(provider_row, "unit_type"))
+        if unit_type not in UNIT_ORDER_INDEX:
+            raise ExportError(f"Unsupported unit type {unit_type!r}.")
+        color_name = str(require(provider_row, "lego_color_name"))
+        consumer_key = (unit_type, color_name)
+        if consumer_key in consumer_keys:
+            raise ExportError(f"Duplicate consumer key {consumer_key!r}.")
+        consumer_keys.add(consumer_key)
+
+        rebrickable_name = str(require(provider_row, "rebrickable_color_name"))
+        rebrickable_color_id = str(require(provider_row, "rebrickable_color_id"))
+        finish = classify_finish(rebrickable_name)
+        rgb = normalize_rgb(require(provider_row, "color_hex"))
+        best_element_id = str(require(provider_row, "element_id"))
+        available_element_ids = [
+            str(value) for value in require(provider_row, "available_element_ids")
+        ]
+        if best_element_id not in available_element_ids:
+            raise ExportError(
+                f"Best element {best_element_id!r} is not among available elements "
+                f"for {consumer_key!r}."
+            )
+        design_id_value = provider_row.get("design_id")
+        design_id = "" if design_id_value is None else str(design_id_value)
+        source_part_nums = [str(value) for value in require(provider_row, "source_part_nums")]
+        currency = str(require(provider_row, "currency"))
+        price_cents = parse_price_cents(require(provider_row, "price"), currency)
+
+        palette_rows.append(
+            {
+                "unit_type": unit_type,
+                "unit_label": str(require(provider_row, "unit_label")),
+                "part_name": str(require(provider_row, "part_name")),
+                "color_name": color_name,
+                "rebrickable_name": ("" if rebrickable_name == color_name else rebrickable_name),
+                "rebrickable_color_id": rebrickable_color_id,
+                "rgb": rgb,
+                "finish": finish,
+                "available_by_default": "true" if finish == "opaque" else "false",
+                "price_cents": str(price_cents),
+                "currency": currency,
+            }
+        )
+        element_rows.extend(
+            {
+                "unit_type": unit_type,
+                "rebrickable_color_id": rebrickable_color_id,
+                "color_name": color_name,
+                "element_id": element_id,
+                "design_id": design_id,
+                "is_best": "true" if element_id == best_element_id else "false",
+                "source_part_nums": ";".join(source_part_nums),
+            }
+            for element_id in available_element_ids
+        )
+
+    palette_rows.sort(
+        key=lambda row: (
+            UNIT_ORDER_INDEX[row["unit_type"]],
+            row["finish"] != "opaque",
+            row["color_name"].casefold(),
+            row["rebrickable_color_id"],
+            row["rgb"],
+        )
+    )
+    element_rows.sort(
+        key=lambda row: (
+            UNIT_ORDER_INDEX[row["unit_type"]],
+            row["color_name"].casefold(),
+            row["rebrickable_color_id"],
+            row["element_id"],
+        )
+    )
+    return palette_rows, element_rows, excluded_count
+
+
 def write_csv(path: Path, rows: list[dict[str, str]]) -> None:
     with path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS, lineterminator="\r\n")
@@ -277,6 +384,51 @@ def build_manifest(
                 "sha256": sha256_path(csv_path),
                 "rows": len(rows),
             }
+        },
+    }
+
+
+def build_manifest_v2(
+    source_path: Path,
+    report: dict[str, Any],
+    palette_rows: list[dict[str, str]],
+    element_rows: list[dict[str, str]],
+    excluded_count: int,
+    palette_csv_path: Path,
+    elements_csv_path: Path,
+    exported_at: str,
+) -> dict[str, Any]:
+    return {
+        "schema_version": 2,
+        "dataset": "mosaic-unit-palettes",
+        "exported_at": exported_at,
+        "provider_fetched_at": require(report, "fetched_at"),
+        "provider_locale": "en-us",
+        "source_repository": "lego-apis",
+        "source_commit": git_commit(),
+        "source_document": source_document_name(source_path),
+        "source_sha256": sha256_path(source_path),
+        "source_row_count": len(source_rows(report)),
+        "excluded_row_count": excluded_count,
+        "exported_palette_row_count": len(palette_rows),
+        "exported_element_row_count": len(element_rows),
+        "availability_policy": (
+            "buyable rows only (pab_available and availability==AVAILABLE); "
+            "element detail in companion table"
+        ),
+        "availability_policy_version": 1,
+        "finish_policy_version": 1,
+        "ordering_policy_version": 2,
+        "unit_order": list(UNIT_ORDER),
+        "files": {
+            CSV_NAME: {
+                "sha256": sha256_path(palette_csv_path),
+                "rows": len(palette_rows),
+            },
+            "unit_color_elements.csv": {
+                "sha256": sha256_path(elements_csv_path),
+                "rows": len(element_rows),
+            },
         },
     }
 
