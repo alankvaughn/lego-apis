@@ -140,7 +140,7 @@ As Phase 1 Task 6 (offline gate + evidence in session summary).
 ```
 git diff pre-phase-3 --name-only | grep -E "^(data|outputs|secrets|docs/research)/"
 grep -rn "alanvaughn" scripts/ providers/ tests/ fixtures/ docs/product/mosaic-snapshot-runbook.md
-git diff pre-phase-3 | grep -iE "api[_-]?key=|token=|secret="
+git diff --unified=0 pre-phase-3 -- '*.py' '*.json' '*.csv' | grep '^+' | grep -iE "api[_-]?key=|token=|secret="   # added-source form per PHASE2 RULINGS Q1 standing rule
 grep -rn "requests\.|httpx\." tests/
 ```
 

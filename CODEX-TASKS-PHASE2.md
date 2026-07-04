@@ -142,7 +142,7 @@ appended Task 3 test).
 
 ```
 git diff pre-phase-2 --name-only | grep -E "^(data|outputs|secrets|docs/research)/"
-git diff pre-phase-2 | grep -n "alanvaughn"
+git diff --unified=0 pre-phase-2 -- '*.py' '*.json' '*.csv' | grep '^+' | grep -n "alanvaughn"   # amended per PHASE2 RULINGS Q1: added source lines only
 grep -rn "requests\.|httpx\.|urllib" tests/
 grep -rin "api[_-]?key\|token\|secret\|bearer" fixtures/ --include='*.json' --include='*.csv'
 ```
