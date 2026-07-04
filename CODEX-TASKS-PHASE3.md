@@ -2,7 +2,22 @@
 
 Decision authority: `docs/product/hardening-architecture-review.md` (Q27–Q34, Q42).
 Operating rules, do-not-stage list, canonical commands, rollback, and RULINGS format:
-as `CODEX-TASKS-PHASE1.md`.
+as `CODEX-TASKS-PHASE1.md`. Phase 1 Q1/Q4 and Phase 2 Q1 standing principles apply.
+
+> **Pre-execution amendments (architect, 2026-07-04):** (a) `error` audit-state
+> semantics ruled — fail-fast retained, `error` = malformed payload detected at
+> normalization only (see Task 1); (b) forbidden-path gate now excludes Task 4's
+> authorized READMEs; (c) personal-path gate excludes bytecode; (d) the
+> `requests|httpx` gate gains `-E` (its BRE alternation never matched — it was passing
+> vacuously). Task 0 commits this amended spec.
+
+## Task 0 — Commit this amended spec
+
+Allowlist: `CODEX-TASKS-PHASE3.md`
+
+Commit the pre-amended file exactly as found in the working tree.
+
+Commit: `docs: amend phase 3 spec (error-state ruling, gate corrections)`
 
 ## Purpose
 
@@ -49,10 +64,18 @@ Allowlist: `providers/lego-com/pick-a-brick/report_unit_color_availability.py`,
 }
 ```
 
-   Result taxonomy (review Q30): `rows` = usable results; `zero_rows` = provider
-   returned empty; `no_exact_match` = results but no exact element match;
-   `not_available` = exact match, availability ≠ AVAILABLE; `error` = request failure or
-   malformed payload (detail string in `error`). Queries sorted by
+   Result taxonomy (review Q30, amended by the 2026-07-04 pre-execution ruling):
+   `rows` = usable results; `zero_rows` = provider returned empty; `no_exact_match` =
+   results but no exact element match; `not_available` = exact match, availability ≠
+   AVAILABLE; `error` = **malformed payload detected at the normalization boundary**
+   (detail string in `error`). Request/network exceptions keep today's fail-fast
+   behavior: the run aborts and NO artifacts are emitted — such errors are therefore
+   never represented in an audit file, by design. To distinguish malformed from
+   `zero_rows`, `normalize_option` may gain a narrow shape check (non-dict payload,
+   missing result structure) that tags the query record `error` while still returning
+   the same empty option — main-report output must be byte-unchanged for well-formed
+   inputs. All five states are exercised in tests by driving `build_audit` (and the
+   normalization boundary) with synthetic records. Queries sorted by
    (provider, query_kind, queried_id). Summary counts must equal the query list.
 2. Wire emission into the CLI flow: after writing the main JSON report, write
    `unit-color-availability-audit.json` next to it (same directory, overwrite
@@ -107,7 +130,9 @@ Write the runbook with exactly these sections (content per review Q27–Q28, Q42
    the manifest `source_commit`.
 7. **Rollback** — revert the mosaic-studio commit; prior bundle remains in git history.
 8. **Known risks** — overwrite semantics of processed artifacts; partial writes on
-   crash (accepted, review Q33); pip-audit/network note (review Q14).
+   crash (accepted, review Q33); pip-audit/network note (review Q14); fail-fast on
+   request errors: an aborted refresh emits NO report or audit artifacts — absence of
+   an audit file means the run failed, not that nothing was queried (2026-07-04 ruling).
 
 Commit: `docs: add mosaic snapshot refresh and promotion runbook`
 
@@ -138,10 +163,10 @@ As Phase 1 Task 6 (offline gate + evidence in session summary).
 ## Grep gates (empty at phase end)
 
 ```
-git diff pre-phase-3 --name-only | grep -E "^(data|outputs|secrets|docs/research)/"
-grep -rn "alanvaughn" scripts/ providers/ tests/ fixtures/ docs/product/mosaic-snapshot-runbook.md
+git diff pre-phase-3 --name-only | grep -E "^(data|outputs|secrets|docs/research)/" | grep -vE "^(data|secrets)/README\.md$"
+grep -rn --exclude-dir=__pycache__ --exclude='*.pyc' "alanvaughn" scripts/ providers/ tests/ fixtures/ docs/product/mosaic-snapshot-runbook.md
 git diff --unified=0 pre-phase-3 -- '*.py' '*.json' '*.csv' | grep '^+' | grep -iE "api[_-]?key=|token=|secret="   # added-source form per PHASE2 RULINGS Q1 standing rule
-grep -rn "requests\.|httpx\." tests/
+grep -rnE "requests\.|httpx\." tests/
 ```
 
 ## Stop-and-ask conditions
