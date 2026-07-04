@@ -8,6 +8,7 @@ dependencies = []
 
 [dependency-groups]
 api = [
+    "defusedxml",
     "fastapi",
     "flask",
     "httpx",
