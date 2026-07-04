@@ -192,9 +192,9 @@ def bricklink_decision_formula(index):
 
 
 def main():
-    seen_signatures = {}
+    seen_signatures: dict[str, str] = {}
     skipped_duplicates = []
-    parts = {}
+    parts: dict[str, dict[str, str | int]] = {}
     files_read = 0
     raw_rows = 0
 

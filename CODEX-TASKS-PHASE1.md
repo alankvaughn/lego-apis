@@ -147,8 +147,10 @@ Acceptance: lint gate 0 findings; format gate clean; tests unchanged (same pass 
 Allowlist: only the two files reported by `uv run mypy`.
 
 Add precise annotations to exactly the three flagged variables — the narrowest container
-type consistent with usage (e.g. `dict[str, list[str]]`, not `dict`). Forbidden: `Any`,
-`type: ignore`, signature changes, logic changes. Ambiguous inference: STOP → RULINGS.
+type consistent with usage (e.g. `dict[str, list[str]]`, not `dict`). Per RULINGS Q2:
+`TypedDict` record definitions are permitted (defined beside the builders they describe),
+and annotation-only return-type changes to the precise record type are allowed. Forbidden:
+`Any`, `type: ignore`, runtime logic changes. Ambiguous inference: STOP → RULINGS.
 
 Commit: `types: annotate untyped containers flagged by mypy`
 

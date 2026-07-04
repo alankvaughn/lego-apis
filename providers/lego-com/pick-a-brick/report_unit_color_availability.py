@@ -9,6 +9,7 @@ import json
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TypedDict
 from urllib.error import HTTPError, URLError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "rebrickable"))
@@ -265,8 +266,29 @@ def build_report(
     }
 
 
-def aggregate_unit_colors(unit_part: dict, part_color_payloads: dict[str, dict]) -> list[dict]:
-    colors_by_id = {}
+class SourceColorRow(TypedDict):
+    source_part_num: str
+    num_sets: int | None
+    num_set_parts: int | None
+    part_img_url: str | None
+    elements: list[str]
+
+
+class AggregatedUnitColor(TypedDict):
+    color_id: int
+    color_name: str | None
+    num_sets: int | None
+    num_set_parts: int | None
+    part_img_url: str | None
+    elements: list[str]
+    source_part_nums: list[str]
+    source_color_rows: list[SourceColorRow]
+
+
+def aggregate_unit_colors(
+    unit_part: dict, part_color_payloads: dict[str, dict]
+) -> list[AggregatedUnitColor]:
+    colors_by_id: dict[int, AggregatedUnitColor] = {}
     for source_part_num in item_numbers(unit_part):
         payload = part_color_payloads.get(source_part_num, {})
         for color in payload.get("results", []):
@@ -315,7 +337,9 @@ def max_known(*values: int | None) -> int | None:
     return max(known) if known else None
 
 
-def build_color_row(unit_part: dict, color: dict, pab_by_element_id: dict[str, dict]) -> dict:
+def build_color_row(
+    unit_part: dict, color: AggregatedUnitColor, pab_by_element_id: dict[str, dict]
+) -> dict:
     element_ids = [str(element_id) for element_id in color.get("elements") or []]
     options = [
         normalize_option(pab_by_element_id.get(element_id), element_id)
