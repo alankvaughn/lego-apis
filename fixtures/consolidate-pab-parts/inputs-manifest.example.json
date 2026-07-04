@@ -1,0 +1,7 @@
+{
+  "naive_download": "/path/to/naive-download.csv",
+  "inputs": [
+    "/path/to/piecesExport-example.csv",
+    "/path/to/piecesExport-example.json"
+  ]
+}

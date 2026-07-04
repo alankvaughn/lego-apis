@@ -1,53 +1,12 @@
 #!/usr/bin/env python3
+"""Consolidate Pick a Brick exports using `--inputs-manifest <path>`."""
+
+import argparse
 import csv
 import hashlib
 import json
 import re
 from pathlib import Path
-
-NAIVE_DOWNLOAD_PATH = Path("/Users/alanvaughn/Desktop/naive_download.csv")
-INPUT_PATHS = [
-    "/Users/alanvaughn/Downloads/piecesExport-2026-06-24T044231540Z.json",
-    (
-        "/Users/alanvaughn/Library/Mobile Documents/com~apple~CloudDocs/Downloads/"
-        "piecesExport-2026-05-21T071922809Z.csv"
-    ),
-    (
-        "/Users/alanvaughn/Library/Mobile Documents/com~apple~CloudDocs/Downloads/"
-        "piecesExport-2026-06-09T155632736Z.csv"
-    ),
-    (
-        "/Users/alanvaughn/Library/Mobile Documents/com~apple~CloudDocs/Downloads/"
-        "piecesExport-2026-06-09T160944321Z.json"
-    ),
-    (
-        "/Users/alanvaughn/Library/Mobile Documents/com~apple~CloudDocs/Downloads/"
-        "piecesExport-2026-06-09T160950810Z.json"
-    ),
-    (
-        "/Users/alanvaughn/Library/Mobile Documents/com~apple~CloudDocs/Downloads/"
-        "piecesExport-2026-04-06T060137113Z.csv"
-    ),
-    (
-        "/Users/alanvaughn/Library/Mobile Documents/com~apple~CloudDocs/Downloads/"
-        "piecesExport-2026-01-20T234043609Z.csv"
-    ),
-    "/Users/alanvaughn/Downloads/piecesExport-2026-04-19T184147492Z.csv",
-    (
-        "/Users/alanvaughn/Library/Mobile Documents/com~apple~CloudDocs/Downloads/"
-        "piecesExport-2026-03-07T193409607Z.csv"
-    ),
-    (
-        "/Users/alanvaughn/Library/Mobile Documents/com~apple~CloudDocs/Downloads/"
-        "piecesExport-2026-01-20T234035609Z.csv"
-    ),
-    "/Users/alanvaughn/Desktop/lego_pab_parts_terrain.csv",
-    "/Users/alanvaughn/Desktop/lego_pab_parts_castle-stuff.csv",
-    "/Users/alanvaughn/Desktop/lego_pab_parts_general.csv",
-    "/Users/alanvaughn/Desktop/pab_castle_terrain_expanded_attempt.json",
-    "/Users/alanvaughn/Desktop/pab_castle_terrain_conservative_verified.json",
-    "/Users/alanvaughn/Desktop/pab_snapshot_elementid_name_price_bestseller.csv",
-]
 
 MASTER_OUTPUT_PATH = Path("outputs/pab_parts_master_max_quantity.csv")
 UPLOAD_OUTPUT_PATH = Path("outputs/pab_upload_max_quantity.csv")
@@ -191,15 +150,48 @@ def bricklink_decision_formula(index):
     )
 
 
-def main():
+def load_inputs_manifest(
+    manifest_path: Path, parser: argparse.ArgumentParser
+) -> tuple[Path, list[Path]]:
+    expected_shape = '{"naive_download": "<path>", "inputs": ["<path>", ...]}'
+    try:
+        payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        parser.error(
+            f"Could not read inputs manifest {manifest_path}: {exc}. "
+            f"Expected shape: {expected_shape}"
+        )
+
+    if (
+        not isinstance(payload, dict)
+        or not isinstance(payload.get("naive_download"), str)
+        or not payload["naive_download"]
+        or not isinstance(payload.get("inputs"), list)
+        or not all(isinstance(path, str) and path for path in payload["inputs"])
+    ):
+        parser.error(f"Malformed inputs manifest. Expected shape: {expected_shape}")
+
+    return Path(payload["naive_download"]), [Path(path) for path in payload["inputs"]]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Consolidate Pick a Brick export files.")
+    parser.add_argument(
+        "--inputs-manifest",
+        required=True,
+        type=Path,
+        help='JSON manifest: {"naive_download": "<path>", "inputs": ["<path>", ...]}',
+    )
+    args = parser.parse_args()
+    naive_download_path, input_paths = load_inputs_manifest(args.inputs_manifest, parser)
+
     seen_signatures: dict[str, str] = {}
     skipped_duplicates = []
     parts: dict[str, dict[str, str | int]] = {}
     files_read = 0
     raw_rows = 0
 
-    for input_path in INPUT_PATHS:
-        path = Path(input_path)
+    for path in input_paths:
         rows = read_rows(path)
         signature = normalized_signature(rows)
         if signature in seen_signatures:
@@ -289,7 +281,7 @@ def main():
                 }
             )
 
-    naive_prices = parse_naive_download(NAIVE_DOWNLOAD_PATH)
+    naive_prices = parse_naive_download(naive_download_path)
     if naive_prices:
         with EXTRACTED_PRICES_OUTPUT_PATH.open("w", newline="", encoding="utf-8") as handle:
             fieldnames = [
@@ -426,7 +418,8 @@ def main():
     print("skipped duplicate files:")
     for duplicate, original in skipped_duplicates:
         print(f"  {duplicate} duplicates {original}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
