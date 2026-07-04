@@ -181,3 +181,44 @@ def test_csv_schema_and_order(exporter, report: dict, tmp_path: Path) -> None:
     assert [row["color_name"] for row in rows] == ["Black", "Transparent"]
     assert rows[0]["notes"].endswith("price=$0.05 USD")
     assert b"\r\n" in (output / exporter.CSV_NAME).read_bytes()
+
+
+def test_cli_exported_at_requires_timezone_and_is_preserved(
+    exporter, report: dict, tmp_path: Path, monkeypatch
+) -> None:
+    source = tmp_path / "source.json"
+    write_report(source, report)
+    output = tmp_path / "out"
+    pinned = "2026-07-03T00:00:00+00:00"
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "export",
+            "--source",
+            str(source),
+            "--output-dir",
+            str(output),
+            "--exported-at",
+            pinned,
+        ],
+    )
+
+    assert exporter.main() == 0
+    manifest = json.loads((output / exporter.MANIFEST_NAME).read_text(encoding="utf-8"))
+    assert manifest["exported_at"] == pinned
+
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "export",
+            "--source",
+            str(source),
+            "--output-dir",
+            str(output),
+            "--exported-at",
+            "2026-07-03T00:00:00",
+        ],
+    )
+    with pytest.raises(SystemExit) as exc_info:
+        exporter.main()
+    assert exc_info.value.code == 2

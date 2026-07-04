@@ -336,14 +336,26 @@ def main() -> int:
     )
     parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
+    parser.add_argument("--exported-at")
     parser.add_argument("--verify", type=Path, metavar="BUNDLE")
     args = parser.parse_args()
+    if args.exported_at is not None:
+        try:
+            parsed_exported_at = datetime.fromisoformat(args.exported_at)
+        except ValueError:
+            parser.error("--exported-at must be an ISO-8601 timestamp with timezone.")
+        if parsed_exported_at.utcoffset() is None:
+            parser.error("--exported-at must be an ISO-8601 timestamp with timezone.")
     try:
         if args.verify:
             verify_bundle(args.verify)
             print(f"Verified Mosaic Studio dataset bundle: {args.verify}")
         else:
-            export_snapshot(args.source.resolve(), args.output_dir.resolve())
+            export_snapshot(
+                args.source.resolve(),
+                args.output_dir.resolve(),
+                exported_at=args.exported_at,
+            )
             print(f"Exported Mosaic Studio dataset bundle: {args.output_dir}")
     except (ExportError, FileNotFoundError, json.JSONDecodeError) as exc:
         parser.error(str(exc))
