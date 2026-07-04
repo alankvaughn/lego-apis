@@ -202,7 +202,7 @@ a legitimate format fix, include it in an additional
 git diff pre-phase-1 --name-only | grep -E "^(data|outputs|secrets|docs/research)/"
 git diff pre-phase-1 | grep -iE "api[_-]?key|token|secret[^s/]"
 git diff pre-phase-1 | grep -n "alanvaughn"        # no NEW personal paths (existing ones in consolidate_pab_parts.py are wrapped, not added)
-git diff pre-phase-1 | grep -n "noqa\|type: ignore"
+git diff --unified=0 pre-phase-1 -- '*.py' | grep '^+' | grep -n "noqa\|type: ignore"   # amended per RULINGS Q4: added Python source lines only
 grep -rn "xml.etree" providers/
 ```
 

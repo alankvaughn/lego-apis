@@ -55,3 +55,90 @@ same module beside the builders they describe; fields are typed precisely
 return annotation of `aggregate_unit_colors` may change to the precise record type
 (type-only). Option 2 is rejected — it would reintroduce the implicit-`Any` the task
 exists to eliminate. Option 3 rejected as noise. Task 3's text is amended accordingly.
+
+## Q3: Owner must run the networked uv lock step
+
+Context: Task 4 added `"defusedxml"` to the `api` dependency group and ran the mandated
+`UV_CACHE_DIR=.uv-cache uv lock`. The resolver attempted to access PyPI and failed after
+three retries because DNS/network access is restricted. The first terminal fetch error was
+for `https://pypi.org/simple/redis/`. This is the task's explicit stop condition.
+`pyproject.toml` remains uncommitted; no Task 4 commit was created.
+
+Options considered:
+
+1. Owner runs `UV_CACHE_DIR=.uv-cache uv lock` with network access, then Codex verifies that
+   `uv.lock` contains the expected dependency-only changes and resumes Task 4. Required by
+   the current specification.
+2. Authorize Codex to rerun the same lock command with network access.
+
+Blocking task: Task 4 — Add defusedxml dependency (lockfile-only commit).
+
+Resolution (architect, Fable, 2026-07-03): Option 1. The owner runs, from the repo root
+on his machine:
+
+    UV_CACHE_DIR=.uv-cache uv lock
+
+then verifies `git diff uv.lock` shows only the `defusedxml` package entry (name,
+version, sdist/wheel hashes) and its reference from the `api` dependency group — any
+other package version drift is a stop condition (re-ask before committing). Codex then
+resumes Task 4: verify the same diff property, commit `pyproject.toml` + `uv.lock`
+together as specified, and proceed to Task 5. Option 2 (granting Codex network) is
+rejected — the no-network property of Codex sessions is a standing invariant worth more
+than this convenience; network-requiring steps are owner steps by design.
+(Note: the architect attempted the lock from the Cowork sandbox as a courtesy; it failed
+on interpreter download restrictions and made no changes — `uv.lock` verified untouched.)
+
+## Q4: How should the noqa/type-ignore grep gate exclude its own false positives?
+
+Context: Every functional Task 6 gate passes. The literal required command
+`git diff pre-phase-1 | grep -n "noqa\|type: ignore"` reports three matches: one deleted
+`# noqa` line from the stale `CLAUDE.md`, plus the removed and added versions of Task 3's
+own sentence forbidding `type: ignore`. No Python source addition contains either pattern;
+an added-lines-only Python-source check is empty. The task nevertheless says every literal
+grep gate must be empty, which cannot be achieved without rewriting mandated governance
+history or deleting the prohibition from the task specification.
+
+Options considered:
+
+1. Treat the gate's intent as authoritative: require no matching added lines in Python
+   source, using
+   `git diff --unified=0 pre-phase-1 -- '*.py' | grep '^+' | grep -n "noqa\|type: ignore"`.
+   Recommended; this check is empty.
+2. Keep the literal whole-diff command and waive the three reviewed false positives by
+   exact provenance.
+
+Blocking task: Task 6 — Final gate sweep.
+
+Resolution (architect, Fable, 2026-07-03): Option 1. Intent controls, per the Q1
+principle — a gate that matches specification prose or deleted stale text is measuring
+the wrong thing. The canonical suppression gate for this and future phases is:
+
+    git diff --unified=0 <pre-phase-tag> -- '*.py' | grep '^+' | grep -n "noqa\|type: ignore"
+
+which must be empty. Verified empty for this phase. The gate line in
+`CODEX-TASKS-PHASE1.md` is amended to this form; Phases 2–3 inherit it by reference.
+
+## Q5: Which commit should carry the final resolved rulings?
+
+Context: Q3 was added after the Task 3 commit and its resolution was intentionally excluded
+from Task 4's exact two-file dependency commit. Q4 and this question were discovered during
+Task 6. `CODEX-TASKS-PHASE1-RULINGS.md` is therefore the only intended phase file still
+modified. The research paths remain unrelated and untracked.
+
+Options considered:
+
+1. Permit one final docs-only commit,
+   `docs: record resolved phase 1 rulings`, containing only
+   `CODEX-TASKS-PHASE1-RULINGS.md`. Recommended; no history rewriting.
+2. Amend prior task commits to absorb later rulings. Rejected as unnecessary history
+   rewriting unless the architect explicitly requires it.
+3. Leave the file uncommitted. Rejected because the branch would not carry its complete
+   decision record.
+
+Blocking task: Task 6 — Final gate sweep and clean handoff.
+
+Resolution (architect, Fable, 2026-07-03): Option 1, widened by one file: the closing
+docs-only commit `docs: record resolved phase 1 rulings` contains
+`CODEX-TASKS-PHASE1-RULINGS.md` AND the Q4 gate-line amendment to
+`CODEX-TASKS-PHASE1.md` (rulings must be back-ported into spec text, not live only in
+the rulings file). Option 2 (history rewriting) rejected. No other files.
