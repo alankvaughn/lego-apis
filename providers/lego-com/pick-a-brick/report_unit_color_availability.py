@@ -5,8 +5,10 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import sys
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TypedDict
@@ -93,6 +95,7 @@ CSV_FIELDS = [
     "element_ids",
     "available_element_ids",
 ]
+AUDIT_RESULT_NAMES = ("rows", "zero_rows", "no_exact_match", "not_available", "error")
 
 
 def main() -> int:
@@ -170,10 +173,21 @@ def main() -> int:
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     json_path = PROCESSED_DIR / f"{args.output_stem}.json"
     csv_path = PROCESSED_DIR / f"{args.output_stem}.csv"
+    audit_path = PROCESSED_DIR / "unit-color-availability-audit.json"
     write_json(json_path, report)
     write_csv(csv_path, report["rows"])
+    audit = build_audit(
+        part_color_payloads,
+        pab_payloads,
+        fetched_at,
+        args.locale,
+        source_report_path=str(json_path.relative_to(PROJECT_ROOT)),
+        source_report_sha256=sha256_path(json_path),
+    )
+    write_json(audit_path, audit)
 
     print_summary(report, json_path, csv_path)
+    print(f"Audit report: {audit_path}")
     return 0
 
 
@@ -264,6 +278,124 @@ def build_report(
         "summary": summarize_rows(unit_parts, rows, include_unavailable),
         "rows": rows,
     }
+
+
+def build_audit(
+    part_color_payloads: Mapping[str, object],
+    pick_a_brick_results: Sequence[object],
+    fetched_at: str,
+    locale: str,
+    *,
+    source_report_path: str,
+    source_report_sha256: str,
+) -> dict:
+    queries = []
+
+    for queried_id, payload in part_color_payloads.items():
+        result, row_count, error = classify_rebrickable_audit_result(payload)
+        queries.append(
+            {
+                "provider": "rebrickable",
+                "query_kind": "part_colors",
+                "queried_id": str(queried_id),
+                "result": result,
+                "row_count": row_count,
+                "error": error,
+            }
+        )
+
+    for row in pick_a_brick_results:
+        queried_id, result, row_count, error = classify_pick_a_brick_audit_result(row)
+        queries.append(
+            {
+                "provider": "lego-com",
+                "query_kind": "search_elements",
+                "queried_id": queried_id,
+                "result": result,
+                "row_count": row_count,
+                "error": error,
+            }
+        )
+
+    queries.sort(
+        key=lambda query: (
+            query["provider"],
+            query["query_kind"],
+            query["queried_id"],
+        )
+    )
+    summary = {
+        "total": len(queries),
+        **{
+            result_name: sum(1 for query in queries if query["result"] == result_name)
+            for result_name in AUDIT_RESULT_NAMES
+        },
+    }
+    return {
+        "document_type": "unit_color_availability_audit",
+        "schema_version": 1,
+        "fetched_at": fetched_at,
+        "locale": locale,
+        "source_report": {
+            "path": source_report_path,
+            "sha256": source_report_sha256,
+        },
+        "queries": queries,
+        "summary": summary,
+    }
+
+
+def classify_rebrickable_audit_result(payload: object) -> tuple[str, int, str | None]:
+    if not isinstance(payload, dict):
+        return "error", 0, "Malformed Rebrickable payload: expected an object."
+    results = payload.get("results")
+    if not isinstance(results, list):
+        return "error", 0, "Malformed Rebrickable payload: expected a results list."
+    if not results:
+        return "zero_rows", 0, None
+    return "rows", len(results), None
+
+
+def classify_pick_a_brick_audit_result(
+    row: object,
+) -> tuple[str, str, int, str | None]:
+    if not isinstance(row, dict):
+        return "", "error", 0, "Malformed Pick a Brick result: expected an object."
+
+    queried_id = str(row.get("searched_element_id") or "")
+    count = row.get("count")
+    exact_match = row.get("exact_match")
+    if not queried_id:
+        return queried_id, "error", 0, "Malformed Pick a Brick result: missing queried ID."
+    if not isinstance(count, int) or isinstance(count, bool) or count < 0:
+        return queried_id, "error", 0, "Malformed Pick a Brick result: invalid row count."
+    if not isinstance(exact_match, bool) or "result" not in row:
+        return queried_id, "error", count, "Malformed Pick a Brick result structure."
+
+    result = row["result"]
+    if result is None:
+        if count == 0:
+            return queried_id, "zero_rows", 0, None
+        return queried_id, "error", count, "Malformed Pick a Brick result structure."
+    if not isinstance(result, dict):
+        return queried_id, "error", count, "Malformed Pick a Brick result structure."
+    if not exact_match:
+        return queried_id, "no_exact_match", count, None
+
+    availability = result.get("availability")
+    if not isinstance(availability, str):
+        return queried_id, "error", count, "Malformed Pick a Brick availability."
+    if availability != "AVAILABLE":
+        return queried_id, "not_available", count, None
+    return queried_id, "rows", count, None
+
+
+def sha256_path(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 class SourceColorRow(TypedDict):
