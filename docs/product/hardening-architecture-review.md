@@ -38,6 +38,20 @@ Verified 2026-07-03 against source (independently of the handoff):
    mypy + bandit + pytest. `SKIP=pip-audit` is legitimate offline; owner runs the full
    gate with network periodically.
 
+### Owner rulings addendum (2026-07-04) — Phase 4 v2 design
+
+5. **v2 excludes non-buyable colors — supersedes Q36.** The owner prioritizes
+   obtainability and does not require backward compatibility. v2 emits only buyable colors
+   (`pab_available and availability=="AVAILABLE"`, the v1 predicate); the three-state
+   availability badge of Q36 is dropped. Non-buyable, zero-row, no-exact-match, and error
+   states are excluded from the dataset and remain visible only in the Phase 3 audit
+   artifact. Consequence for the open RGB question: buyable rows always carry `color_hex`,
+   so no catalog RGB map is needed. `unit_color_elements.csv` lists a color's **available**
+   elements only. See `docs/product/spec-dataset-export-interface-v2.md` §3, §10.
+6. **v2 output path — pattern-driven (Q40 clarified).** `outputs/mosaic-dataset-v<n>/` as
+   a pattern, with v1's legacy default `outputs/mosaic-dataset/` retained; v2 uses
+   `outputs/mosaic-dataset-v2/`.
+
 ## 3. Decision table
 
 Each answer is **D** (decision, Codex-executable), **O** (owner input — now resolved),
@@ -102,7 +116,7 @@ or **DEF** (deferred to a named trigger).
 | # | Ruling |
 |---|---|
 | 35 | **O→D.** Design trigger: FIRED (owner confirmed a real parts purchase, 2026-07-03). Implementation trigger: an approved v2 amendment to `mosaic-studio/docs/spec-dataset-export-interface.md` plus this review updated with the final schema. Recorded here as the auditable signal. |
-| 36 | **DEF (to v2 spec), with the intended truth table:** `pab_available && availability=="AVAILABLE"` (exact match already folded upstream) → `pab_available`; else any element ID present → `has_element_id`; else → `known_in_catalog`. Unknown/error states never promote upward; they stay `known_in_catalog` and appear in the audit artifact. |
+| 36 | **SUPERSEDED by owner ruling 2026-07-04 (§2 addendum #5).** Original DEF was a three-state badge over inclusive rows; the owner instead excludes non-buyable colors entirely, so v2 emits only `pab_available && availability=="AVAILABLE"` rows with no badge. Non-buyable/error states appear only in the audit artifact. |
 | 37 | **DEF (to v2 spec).** `unit_palettes.csv` keeps key (unit_type, color_name). `unit_color_elements.csv`: one row per (unit_type, rebrickable_color_id, element_id); locale is not a key (canonical `en-us` only). |
 | 38 | **DEF (to v2 spec).** Money as integer minor units (`price_cents`) + ISO-4217 `currency`; formatted strings display-only; price taken from the same best-element choice as today; null when not buyable; staleness governed at bundle level. |
 | 39 | **DEF (to v2 spec).** Bundle-level `provider_fetched_at` only; per-row timestamps deferred until multiple fetches actually mix. |

@@ -9,7 +9,14 @@ operating model from mosaic-studio and the CODEX-TASKS pattern from lego-moc-bac
 > `.venv` is healthy (Phase 1 uses an acceptance contract, not a repair); Phase 2 is a
 > gap-fill on already-strong tests; the Track 2 trigger has FIRED (owner, 2026-07-03) —
 > v2 design is unblocked, implementation still gated on an approved spec. Executable
-> specs: `CODEX-TASKS-PHASE1.md`, `-PHASE2.md`, `-PHASE3.md`.
+> specs: `CODEX-TASKS-PHASE1.md`, `-PHASE2.md`, `-PHASE3.md`, `-PHASE4.md`.
+>
+> **Phase 4 update (2026-07-04):** Phases 1–3 are complete and merged-for-review. The v2
+> design spec `docs/product/spec-dataset-export-interface-v2.md` is written and
+> owner-approved; `CODEX-TASKS-PHASE4.md` is ready. Owner rulings 2026-07-04 (review §2
+> addendum) **superseded Q36**: v2 excludes non-buyable colors (buyable-only rows, no
+> availability badge, no RGB map). Phase 4-impl now waits only on the mosaic-studio spec
+> amendment being accepted and the `pre-phase-4` tag.
 
 ## Division of labor
 
@@ -38,11 +45,15 @@ Write the operational checklist (refresh, export, diff review, copy, commit) as 
 add the source-audit output (queried IDs that returned zero rows) to the report script.
 Gate: checklist executable by a person with credentials; audit file emitted in fixture run.
 
-### Phase 4 — Dataset interface v2 (BLOCKED on Fable spec + mosaic-studio Track 2 trigger)
-Implement schema v2 per a spec Fable writes first: availability badges (three-state),
-companion `unit_color_elements.csv`, price/locale/fetched-at metadata, manifest diff
-summary, v1 compatibility. Gate: v1 snapshot re-exports byte-identical under v1 mode;
-v2 verified against fixtures; mosaic-studio contract tests still pass.
+### Phase 4 — Dataset interface v2 (spec approved; impl gated on amendment + tag)
+Implement schema v2 per `docs/product/spec-dataset-export-interface-v2.md` (approved
+2026-07-04) and `CODEX-TASKS-PHASE4.md`: buyable-only palette rows (owner ruling supersedes
+the original three-state badge), companion `unit_color_elements.csv` of available elements,
+typed `price_cents`/`currency`, bundle-level `provider_fetched_at`, `--schema-version`
+dispatch, `--diff-against` diff summary, v1 path kept intact. Gate: v1 snapshot re-exports
+byte-identical under `--schema-version 1`; v2 verified against fixtures; mosaic-studio
+contract tests still pass. Remaining blockers: mosaic-studio spec amendment accepted; owner
+tag `pre-phase-4`.
 
 ### Phase 5 — Shared-asset promotion (BLOCKED on v2 stable + second consumer)
 Move contract docs (schemas, policies, manifest format) to workspace `shared-assets/`;
@@ -67,8 +78,10 @@ allowlist per session, pytest + ruff green to close, rulings recorded in a
 4. **Provider endpoint health (blocks Phase 3 validation, not authoring)**: the PaB
    endpoint is unofficial; confirm a live refresh still works before writing the
    checklist as fact rather than intent.
-5. **v2 availability policy (blocks Phase 4)**: confirm the reversal from "AVAILABLE
-   rows only" to inclusive-with-badges, and whether price belongs in CSV or manifest.
-   These are Fable/owner decisions, not Codex tasks.
-6. **Track 2 trigger status**: has a real parts purchase happened yet? If not, Phases
-   4–5 stay parked and only 1–3 are spendable work.
+5. **v2 availability policy (blocks Phase 4) — RESOLVED 2026-07-04.** Owner reversed the
+   proposed "inclusive-with-badges" direction: v2 stays **buyable-only** (no badge),
+   excluding non-buyable colors entirely. Price lives in the CSV as `price_cents` +
+   `currency`. See review §2 addendum #5 and the v2 spec.
+6. **Track 2 trigger status — FIRED 2026-07-03.** A real parts purchase happened; v2
+   design proceeded. Phase 4-impl is now the spendable-after-tag work; Phase 5 stays
+   parked on a second verified consumer.
