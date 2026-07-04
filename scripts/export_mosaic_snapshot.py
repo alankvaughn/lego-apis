@@ -26,6 +26,7 @@ DEFAULT_OUTPUT_DIR_V2 = PROJECT_ROOT / "outputs" / "mosaic-dataset-v2"
 CSV_NAME = "unit_palettes.csv"
 ELEMENTS_CSV_NAME = "unit_color_elements.csv"
 MANIFEST_NAME = "manifest.json"
+DIFF_SUMMARY_NAME = "diff-summary.json"
 CSV_FIELDS = (
     "unit_type",
     "unit_label",
@@ -577,6 +578,92 @@ def verify_bundle_by_schema(bundle_dir: Path) -> None:
         raise ExportError("Unsupported manifest schema version.")
 
 
+def read_v2_bundle_rows(bundle_dir: Path) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+    verify_bundle_v2(bundle_dir)
+    with (bundle_dir / CSV_NAME).open(newline="", encoding="utf-8") as handle:
+        palette_rows = list(csv.DictReader(handle))
+    with (bundle_dir / ELEMENTS_CSV_NAME).open(newline="", encoding="utf-8") as handle:
+        element_rows = list(csv.DictReader(handle))
+    return palette_rows, element_rows
+
+
+def build_diff_summary(new_bundle_dir: Path, old_bundle_dir: Path) -> dict[str, Any]:
+    new_palettes, new_elements = read_v2_bundle_rows(new_bundle_dir)
+    old_palettes, old_elements = read_v2_bundle_rows(old_bundle_dir)
+
+    def palette_key(row: dict[str, str]) -> tuple[str, str]:
+        return row["unit_type"], row["color_name"]
+
+    def element_key(row: dict[str, str]) -> tuple[str, int, str]:
+        return (
+            row["unit_type"],
+            int(row["rebrickable_color_id"]),
+            row["element_id"],
+        )
+
+    def palette_sort(key: tuple[str, str]) -> tuple[int, str]:
+        return UNIT_ORDER_INDEX[key[0]], key[1].casefold()
+
+    def element_sort(key: tuple[str, int, str]) -> tuple[int, int, str]:
+        return UNIT_ORDER_INDEX[key[0]], key[1], key[2]
+
+    new_palette_by_key = {palette_key(row): row for row in new_palettes}
+    old_palette_by_key = {palette_key(row): row for row in old_palettes}
+    new_element_keys = {element_key(row) for row in new_elements}
+    old_element_keys = {element_key(row) for row in old_elements}
+
+    added_palette_keys = sorted(
+        new_palette_by_key.keys() - old_palette_by_key.keys(), key=palette_sort
+    )
+    removed_palette_keys = sorted(
+        old_palette_by_key.keys() - new_palette_by_key.keys(), key=palette_sort
+    )
+    shared_palette_keys = sorted(
+        new_palette_by_key.keys() & old_palette_by_key.keys(), key=palette_sort
+    )
+
+    reclassified = []
+    price_changed = []
+    for key in shared_palette_keys:
+        new_row = new_palette_by_key[key]
+        old_row = old_palette_by_key[key]
+        if new_row["finish"] != old_row["finish"]:
+            reclassified.append(
+                {
+                    "key": list(key),
+                    "before": old_row["finish"],
+                    "after": new_row["finish"],
+                }
+            )
+        old_price = {
+            "price_cents": int(old_row["price_cents"]),
+            "currency": old_row["currency"],
+        }
+        new_price = {
+            "price_cents": int(new_row["price_cents"]),
+            "currency": new_row["currency"],
+        }
+        if new_price != old_price:
+            price_changed.append({"key": list(key), "before": old_price, "after": new_price})
+
+    return {
+        "added": {
+            "palettes": [list(key) for key in added_palette_keys],
+            "elements": [
+                list(key) for key in sorted(new_element_keys - old_element_keys, key=element_sort)
+            ],
+        },
+        "removed": {
+            "palettes": [list(key) for key in removed_palette_keys],
+            "elements": [
+                list(key) for key in sorted(old_element_keys - new_element_keys, key=element_sort)
+            ],
+        },
+        "reclassified": reclassified,
+        "price_changed": price_changed,
+    }
+
+
 def export_snapshot_v2(source_path: Path, output_dir: Path, exported_at: str | None = None) -> None:
     report = json.loads(source_path.read_text(encoding="utf-8"))
     palette_rows, element_rows, excluded_count = export_rows_v2(report)
@@ -639,7 +726,10 @@ def main() -> int:
     parser.add_argument("--schema-version", type=int, choices=(1, 2), default=1)
     parser.add_argument("--exported-at")
     parser.add_argument("--verify", type=Path, metavar="BUNDLE")
+    parser.add_argument("--diff-against", type=Path, metavar="BUNDLE")
     args = parser.parse_args()
+    if args.diff_against is not None and args.schema_version != 2:
+        parser.error("--diff-against requires --schema-version 2.")
     if args.exported_at is not None:
         try:
             parsed_exported_at = datetime.fromisoformat(args.exported_at)
@@ -661,6 +751,12 @@ def main() -> int:
                 exported_at=args.exported_at,
                 schema_version=args.schema_version,
             )
+            if args.diff_against is not None:
+                diff_summary = build_diff_summary(output_dir.resolve(), args.diff_against.resolve())
+                (output_dir / DIFF_SUMMARY_NAME).write_text(
+                    json.dumps(diff_summary, indent=2, sort_keys=True) + "\n",
+                    encoding="utf-8",
+                )
             print(f"Exported Mosaic Studio dataset bundle: {output_dir}")
     except (ExportError, FileNotFoundError, json.JSONDecodeError) as exc:
         parser.error(str(exc))
