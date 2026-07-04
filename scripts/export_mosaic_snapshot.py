@@ -22,7 +22,9 @@ DEFAULT_SOURCE = (
     / "unit-color-availability.json"
 )
 DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "outputs" / "mosaic-dataset"
+DEFAULT_OUTPUT_DIR_V2 = PROJECT_ROOT / "outputs" / "mosaic-dataset-v2"
 CSV_NAME = "unit_palettes.csv"
+ELEMENTS_CSV_NAME = "unit_color_elements.csv"
 MANIFEST_NAME = "manifest.json"
 CSV_FIELDS = (
     "unit_type",
@@ -34,6 +36,28 @@ CSV_FIELDS = (
     "finish",
     "available_by_default",
     "notes",
+)
+CSV_FIELDS_V2 = (
+    "unit_type",
+    "unit_label",
+    "part_name",
+    "color_name",
+    "rebrickable_name",
+    "rebrickable_color_id",
+    "rgb",
+    "finish",
+    "available_by_default",
+    "price_cents",
+    "currency",
+)
+ELEMENTS_FIELDS = (
+    "unit_type",
+    "rebrickable_color_id",
+    "color_name",
+    "element_id",
+    "design_id",
+    "is_best",
+    "source_part_nums",
 )
 UNIT_ORDER = (
     "round_plate_1x1",
@@ -328,6 +352,13 @@ def write_csv(path: Path, rows: list[dict[str, str]]) -> None:
         writer.writerows(rows)
 
 
+def write_csv_v2(path: Path, rows: list[dict[str, str]], fieldnames: tuple[str, ...]) -> None:
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fieldnames, lineterminator="\r\n")
+        writer.writeheader()
+        writer.writerows(rows)
+
+
 def git_commit() -> str:
     git_dir = PROJECT_ROOT / ".git"
     head = (git_dir / "HEAD").read_text(encoding="utf-8").strip()
@@ -425,7 +456,7 @@ def build_manifest_v2(
                 "sha256": sha256_path(palette_csv_path),
                 "rows": len(palette_rows),
             },
-            "unit_color_elements.csv": {
+            ELEMENTS_CSV_NAME: {
                 "sha256": sha256_path(elements_csv_path),
                 "rows": len(element_rows),
             },
@@ -463,7 +494,124 @@ def verify_bundle(bundle_dir: Path) -> None:
         raise ExportError("Provider ID provenance count does not match exported rows.")
 
 
-def export_snapshot(source_path: Path, output_dir: Path, exported_at: str | None = None) -> None:
+def verify_bundle_v2(bundle_dir: Path) -> None:
+    manifest_path = bundle_dir / MANIFEST_NAME
+    palette_csv_path = bundle_dir / CSV_NAME
+    elements_csv_path = bundle_dir / ELEMENTS_CSV_NAME
+    if (
+        not manifest_path.is_file()
+        or not palette_csv_path.is_file()
+        or not elements_csv_path.is_file()
+    ):
+        raise ExportError(
+            f"Bundle must contain {CSV_NAME}, {ELEMENTS_CSV_NAME}, and {MANIFEST_NAME}."
+        )
+
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("schema_version") != 2:
+        raise ExportError("Unsupported manifest schema version.")
+
+    file_records = manifest.get("files") or {}
+    for filename, path in (
+        (CSV_NAME, palette_csv_path),
+        (ELEMENTS_CSV_NAME, elements_csv_path),
+    ):
+        file_record = file_records.get(filename)
+        if not isinstance(file_record, dict):
+            raise ExportError(f"Manifest is missing the {filename} file record.")
+        if sha256_path(path) != file_record.get("sha256"):
+            raise ExportError(f"Checksum mismatch for {filename}.")
+
+    with palette_csv_path.open(newline="", encoding="utf-8") as handle:
+        palette_reader = csv.DictReader(handle)
+        if tuple(palette_reader.fieldnames or ()) != CSV_FIELDS_V2:
+            raise ExportError("Exported palette CSV fields do not match schema version 2.")
+        palette_rows = list(palette_reader)
+    with elements_csv_path.open(newline="", encoding="utf-8") as handle:
+        elements_reader = csv.DictReader(handle)
+        if tuple(elements_reader.fieldnames or ()) != ELEMENTS_FIELDS:
+            raise ExportError("Exported elements CSV fields do not match schema version 2.")
+        element_rows = list(elements_reader)
+
+    palette_record = file_records[CSV_NAME]
+    elements_record = file_records[ELEMENTS_CSV_NAME]
+    if len(palette_rows) != palette_record.get("rows") or len(palette_rows) != manifest.get(
+        "exported_palette_row_count"
+    ):
+        raise ExportError("Exported palette row count does not match the manifest.")
+    if len(element_rows) != elements_record.get("rows") or len(element_rows) != manifest.get(
+        "exported_element_row_count"
+    ):
+        raise ExportError("Exported element row count does not match the manifest.")
+
+    palette_keys = [(row["unit_type"], row["rebrickable_color_id"]) for row in palette_rows]
+    if len(set(palette_keys)) != len(palette_keys):
+        raise ExportError("Duplicate v2 palette element-join key.")
+    best_counts = {key: 0 for key in palette_keys}
+    for row in element_rows:
+        key = (row["unit_type"], row["rebrickable_color_id"])
+        if key not in best_counts:
+            raise ExportError(f"Element row has no matching palette row for {key!r}.")
+        if row["is_best"] == "true":
+            best_counts[key] += 1
+    invalid_best = [key for key, count in best_counts.items() if count != 1]
+    if invalid_best:
+        raise ExportError(
+            f"Each v2 palette color must have exactly one best element: {invalid_best!r}."
+        )
+
+    # Extra sibling files are allowed because consumer bundles live beside unrelated data.
+
+
+def verify_bundle_by_schema(bundle_dir: Path) -> None:
+    manifest_path = bundle_dir / MANIFEST_NAME
+    if not manifest_path.is_file():
+        raise ExportError(f"Bundle must contain {MANIFEST_NAME}.")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    schema_version = manifest.get("schema_version")
+    if schema_version == 1:
+        verify_bundle(bundle_dir)
+    elif schema_version == 2:
+        verify_bundle_v2(bundle_dir)
+    else:
+        raise ExportError("Unsupported manifest schema version.")
+
+
+def export_snapshot_v2(source_path: Path, output_dir: Path, exported_at: str | None = None) -> None:
+    report = json.loads(source_path.read_text(encoding="utf-8"))
+    palette_rows, element_rows, excluded_count = export_rows_v2(report)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    palette_csv_path = output_dir / CSV_NAME
+    elements_csv_path = output_dir / ELEMENTS_CSV_NAME
+    manifest_path = output_dir / MANIFEST_NAME
+    write_csv_v2(palette_csv_path, palette_rows, CSV_FIELDS_V2)
+    write_csv_v2(elements_csv_path, element_rows, ELEMENTS_FIELDS)
+    manifest = build_manifest_v2(
+        source_path,
+        report,
+        palette_rows,
+        element_rows,
+        excluded_count,
+        palette_csv_path,
+        elements_csv_path,
+        exported_at or datetime.now(UTC).isoformat(),
+    )
+    write_manifest(manifest_path, manifest)
+    verify_bundle_v2(output_dir)
+
+
+def export_snapshot(
+    source_path: Path,
+    output_dir: Path,
+    exported_at: str | None = None,
+    schema_version: int = 1,
+) -> None:
+    if schema_version == 2:
+        export_snapshot_v2(source_path, output_dir, exported_at)
+        return
+    if schema_version != 1:
+        raise ExportError(f"Unsupported schema version {schema_version!r}.")
+
     report = json.loads(source_path.read_text(encoding="utf-8"))
     rows, provider_ids = export_rows(report)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -487,7 +635,8 @@ def main() -> int:
         description="Export or verify the versioned Mosaic Studio dataset snapshot."
     )
     parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE)
-    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
+    parser.add_argument("--output-dir", type=Path)
+    parser.add_argument("--schema-version", type=int, choices=(1, 2), default=1)
     parser.add_argument("--exported-at")
     parser.add_argument("--verify", type=Path, metavar="BUNDLE")
     args = parser.parse_args()
@@ -500,15 +649,19 @@ def main() -> int:
             parser.error("--exported-at must be an ISO-8601 timestamp with timezone.")
     try:
         if args.verify:
-            verify_bundle(args.verify)
+            verify_bundle_by_schema(args.verify)
             print(f"Verified Mosaic Studio dataset bundle: {args.verify}")
         else:
+            output_dir = args.output_dir or (
+                DEFAULT_OUTPUT_DIR_V2 if args.schema_version == 2 else DEFAULT_OUTPUT_DIR
+            )
             export_snapshot(
                 args.source.resolve(),
-                args.output_dir.resolve(),
+                output_dir.resolve(),
                 exported_at=args.exported_at,
+                schema_version=args.schema_version,
             )
-            print(f"Exported Mosaic Studio dataset bundle: {args.output_dir}")
+            print(f"Exported Mosaic Studio dataset bundle: {output_dir}")
     except (ExportError, FileNotFoundError, json.JSONDecodeError) as exc:
         parser.error(str(exc))
     return 0
