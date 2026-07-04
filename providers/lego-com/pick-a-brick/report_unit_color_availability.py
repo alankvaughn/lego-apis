@@ -113,7 +113,10 @@ def main() -> int:
         "--include-unavailable",
         action="store_true",
         default=True,
-        help="Include Rebrickable colors without an exact available Pick a Brick element. Default: true.",
+        help=(
+            "Include Rebrickable colors without an exact available Pick a Brick element. "
+            "Default: true."
+        ),
     )
     parser.add_argument(
         "--available-only",

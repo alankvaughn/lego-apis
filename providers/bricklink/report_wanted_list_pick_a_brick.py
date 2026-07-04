@@ -127,9 +127,15 @@ def write_markdown(path: Path, comparison: dict, rows: list[dict], under_lego_ce
     lines = [
         "# BrickLink Wanted List vs LEGO Pick a Brick",
         "",
-        f"Pricing policy preview: suggested max price is LEGO direct minus {under_lego_cents} cent(s).",
+        (
+            "Pricing policy preview: suggested max price is LEGO direct minus "
+            f"{under_lego_cents} cent(s)."
+        ),
         "Condition policy preview: future XML updates should set wanted-list items to new (`N`).",
-        "Quantity policy preview: do not recommend quantity changes; preserve source values only where needed for XML validity.",
+        (
+            "Quantity policy preview: do not recommend quantity changes; preserve source "
+            "values only where needed for XML validity."
+        ),
         "",
         "## Summary",
         "",
@@ -142,7 +148,10 @@ def write_markdown(path: Path, comparison: dict, rows: list[dict], under_lego_ce
         "",
         "## Rows",
         "",
-        "| Item | BL Color | Qty | Current Max | LEGO Direct | Suggested Max | Status | Recommendation |",
+        (
+            "| Item | BL Color | Qty | Current Max | LEGO Direct | Suggested Max | Status | "
+            "Recommendation |"
+        ),
         "| --- | ---: | ---: | ---: | ---: | ---: | --- | --- |",
     ]
     for row in rows:

@@ -14,7 +14,9 @@ from pathlib import Path
 
 API_BASE_URL = "https://api.brickognize.com"
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_OUTPUT_PATH = PROJECT_ROOT / "data" / "raw" / "brickognize" / "brickognize_raw_response.json"
+DEFAULT_OUTPUT_PATH = (
+    PROJECT_ROOT / "data" / "raw" / "brickognize" / "brickognize_raw_response.json"
+)
 ENDPOINTS = {
     "general": "/predict/",
     "part": "/predict/parts/",

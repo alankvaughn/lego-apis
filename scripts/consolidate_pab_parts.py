@@ -8,15 +8,39 @@ from pathlib import Path
 NAIVE_DOWNLOAD_PATH = Path("/Users/alanvaughn/Desktop/naive_download.csv")
 INPUT_PATHS = [
     "/Users/alanvaughn/Downloads/piecesExport-2026-06-24T044231540Z.json",
-    "/Users/alanvaughn/Library/Mobile Documents/com~apple~CloudDocs/Downloads/piecesExport-2026-05-21T071922809Z.csv",
-    "/Users/alanvaughn/Library/Mobile Documents/com~apple~CloudDocs/Downloads/piecesExport-2026-06-09T155632736Z.csv",
-    "/Users/alanvaughn/Library/Mobile Documents/com~apple~CloudDocs/Downloads/piecesExport-2026-06-09T160944321Z.json",
-    "/Users/alanvaughn/Library/Mobile Documents/com~apple~CloudDocs/Downloads/piecesExport-2026-06-09T160950810Z.json",
-    "/Users/alanvaughn/Library/Mobile Documents/com~apple~CloudDocs/Downloads/piecesExport-2026-04-06T060137113Z.csv",
-    "/Users/alanvaughn/Library/Mobile Documents/com~apple~CloudDocs/Downloads/piecesExport-2026-01-20T234043609Z.csv",
+    (
+        "/Users/alanvaughn/Library/Mobile Documents/com~apple~CloudDocs/Downloads/"
+        "piecesExport-2026-05-21T071922809Z.csv"
+    ),
+    (
+        "/Users/alanvaughn/Library/Mobile Documents/com~apple~CloudDocs/Downloads/"
+        "piecesExport-2026-06-09T155632736Z.csv"
+    ),
+    (
+        "/Users/alanvaughn/Library/Mobile Documents/com~apple~CloudDocs/Downloads/"
+        "piecesExport-2026-06-09T160944321Z.json"
+    ),
+    (
+        "/Users/alanvaughn/Library/Mobile Documents/com~apple~CloudDocs/Downloads/"
+        "piecesExport-2026-06-09T160950810Z.json"
+    ),
+    (
+        "/Users/alanvaughn/Library/Mobile Documents/com~apple~CloudDocs/Downloads/"
+        "piecesExport-2026-04-06T060137113Z.csv"
+    ),
+    (
+        "/Users/alanvaughn/Library/Mobile Documents/com~apple~CloudDocs/Downloads/"
+        "piecesExport-2026-01-20T234043609Z.csv"
+    ),
     "/Users/alanvaughn/Downloads/piecesExport-2026-04-19T184147492Z.csv",
-    "/Users/alanvaughn/Library/Mobile Documents/com~apple~CloudDocs/Downloads/piecesExport-2026-03-07T193409607Z.csv",
-    "/Users/alanvaughn/Library/Mobile Documents/com~apple~CloudDocs/Downloads/piecesExport-2026-01-20T234035609Z.csv",
+    (
+        "/Users/alanvaughn/Library/Mobile Documents/com~apple~CloudDocs/Downloads/"
+        "piecesExport-2026-03-07T193409607Z.csv"
+    ),
+    (
+        "/Users/alanvaughn/Library/Mobile Documents/com~apple~CloudDocs/Downloads/"
+        "piecesExport-2026-01-20T234035609Z.csv"
+    ),
     "/Users/alanvaughn/Desktop/lego_pab_parts_terrain.csv",
     "/Users/alanvaughn/Desktop/lego_pab_parts_castle-stuff.csv",
     "/Users/alanvaughn/Desktop/lego_pab_parts_general.csv",
@@ -73,9 +97,8 @@ def merge_row(master, row):
         master["quantity"] = max(master["quantity"], quantity)
 
     name = str(row.get("name") or "").strip()
-    if name:
-        if not master["name"] or master["name"].isupper() and not name.isupper():
-            master["name"] = name
+    if name and (not master["name"] or master["name"].isupper() and not name.isupper()):
+        master["name"] = name
 
     image = str(row.get("image") or "").strip()
     if image and (not master["image"] or has_full_image(image)):
