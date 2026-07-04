@@ -155,14 +155,49 @@ One command, new flags (Q40, Q41):
 - `--exported-at <ISO-8601 UTC>` — unchanged from v1.
 - `--verify <BUNDLE>` — validates by the bundle's own `schema_version` (dispatches to v1
   or v2 verification).
-- `--diff-against <BUNDLE>` (v2 only) — emits `diff-summary.json` into the output dir:
-  `{ added, removed, reclassified, price_changed }`, palettes keyed by
-  `(unit_type, color_name)`, elements keyed by
-  `(unit_type, rebrickable_color_id, element_id)`. `reclassified` = finish changed for an
-  existing key (availability no longer varies among emitted rows); `price_changed` =
-  `price_cents`/`currency` changed. The bundle compared against is the consumer's
+- `--diff-against <BUNDLE>` (v2 only) — emits `diff-summary.json` into the output dir
+  (shape normatively defined in §6.1). The bundle compared against is the consumer's
   committed copy, supplied explicitly. Reviewing this file is a mandatory runbook
   checkpoint (Q41).
+
+### 6.1 `diff-summary.json` shape (normative)
+
+Serialization discipline matches the manifest: `indent=2, sort_keys=True`, trailing
+newline. Palettes are keyed by `(unit_type, color_name)`, elements by
+`(unit_type, rebrickable_color_id, element_id)`; keys appear as JSON arrays.
+
+```json
+{
+  "added":   {"palettes": [["<unit_type>", "<color_name>"], ...],
+              "elements": [["<unit_type>", <rebrickable_color_id>, "<element_id>"], ...]},
+  "removed": {"palettes": [...], "elements": [...]},
+  "reclassified": [
+    {"key": ["<unit_type>", "<color_name>"], "before": "<finish>", "after": "<finish>"}
+  ],
+  "price_changed": [
+    {"key": ["<unit_type>", "<color_name>"],
+     "before": {"price_cents": <int>, "currency": "<ISO-4217>"},
+     "after":  {"price_cents": <int>, "currency": "<ISO-4217>"}}
+  ]
+}
+```
+
+Rules:
+
+- `added` / `removed` each split into a `palettes` list and an `elements` list, so the two
+  entity types are never conflated. A row is added/removed by presence of its key in the
+  new vs. old bundle.
+- `reclassified` is **palette-only**: one record per palette key present in both bundles
+  whose `finish` differs. Availability no longer varies among emitted rows, and a change in
+  which element is `is_best` surfaces as an element add/remove, so neither needs its own
+  bucket.
+- `price_changed`: one record per palette key present in both bundles whose `price_cents`
+  or `currency` differs; `before`/`after` carry both fields together.
+- All four buckets are fully sorted for byte-determinism: the key lists in `added`/`removed`
+  and the record lists in `reclassified`/`price_changed` sort by key using the dataset
+  ordering (unit order first, then the remaining key fields). Identical bundles yield all
+  buckets empty (`{"palettes": [], "elements": []}` for added/removed; `[]` for the other
+  two).
 
 ### v2 verification (`verify_bundle` dispatch)
 

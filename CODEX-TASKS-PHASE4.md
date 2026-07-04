@@ -118,13 +118,22 @@ Commit: `feat: dispatch schema version for export and verify`
 
 ## Task 3 — bundle diff (`--diff-against`)
 
+> **Pre-execution amendment (architect, 2026-07-04, RULINGS Q1):** the consumer-visible
+> `diff-summary.json` bucket shape is now specified normatively in spec **§6.1** (nested
+> typed buckets; `{key, before, after}` records for `reclassified`/`price_changed`;
+> deterministic sort). Codex implements that shape exactly. This amended spec + task file
+> are committed as `docs: amend phase 4 spec (diff-summary shape)` before the Task 3 code
+> commit (docs/code never share a commit).
+
 Allowlist: `scripts/export_mosaic_snapshot.py`
 
-1. Add `build_diff_summary(new_bundle_dir, old_bundle_dir) -> dict` producing
-   `{added, removed, reclassified, price_changed}`. Palette keys `(unit_type,
-   color_name)`; element keys `(unit_type, rebrickable_color_id, element_id)`.
-   `reclassified` = a palette key present in both whose `finish` differs; `price_changed`
-   = a palette key whose `price_cents`/`currency` differs. Reads only the two committed
+1. Add `build_diff_summary(new_bundle_dir, old_bundle_dir) -> dict` producing the exact
+   structure in spec **§6.1**: `added`/`removed` each `{palettes: [...], elements: [...]}`
+   of key arrays; `reclassified` a list of `{key, before, after}` (palette-only, `finish`
+   before/after); `price_changed` a list of `{key, before, after}` where before/after are
+   `{price_cents, currency}`. Palette keys `(unit_type, color_name)`; element keys
+   `(unit_type, rebrickable_color_id, element_id)`. Every list sorted by key using the
+   dataset ordering (unit order, then remaining key fields). Reads only the two committed
    bundles; no source report needed.
 2. Add `--diff-against <BUNDLE>` (v2 only). When set, after export, write
    `diff-summary.json` (`indent=2, sort_keys=True`, trailing newline) into the output dir
@@ -160,8 +169,10 @@ Allowlist: `fixtures/unit-color-availability-v2/synthetic_report_v2.json` (new),
 4. `verify_bundle_v2` failure cases: checksum tamper (each file); missing file; count
    mismatch; dangling element reference; a color with zero or multiple `is_best`;
    unsupported `schema_version`.
-5. `build_diff_summary`: construct two small bundles differing by one add, one remove, one
-   finish reclassify, one price change; assert each bucket.
+5. `build_diff_summary`: construct two small bundles differing by one palette add, one
+   palette remove, one element add, one element remove, one finish reclassify, one price
+   change; assert the exact §6.1 shape (nested `palettes`/`elements`; `{key, before,
+   after}` records), bucket sort order, and that identical bundles yield empty buckets.
 6. **v1 identity re-assertion:** export the existing Phase 2 v1 fixture with
    `--schema-version 1` and assert output equals the committed
    `fixtures/unit-color-availability/expected_unit_palettes.csv` byte-for-byte and the v1
