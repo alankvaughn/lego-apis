@@ -27,5 +27,14 @@ Mosaic Studio is now a standalone app in a separate project. Shared LEGO color a
 - `.venv` verified healthy 2026-07-03 (Python 3.14.6); acceptance contract in
   `docs/product/hardening-architecture-review.md` Q7.
 - Lint/type/security gates being cleared in hardening Phase 1 (see `CODEX-PLAN.md`).
-- Add or update ownership rules for raw data, processed data, generated outputs, and secrets.
-- Decide how shared color and element data should be exposed to Mosaic Studio and other consumers.
+
+## Data Ownership
+
+Ownership rules for local provider data, synthetic fixtures, and credentials live in
+`data/README.md`, `fixtures/README.md`, and `secrets/README.md`.
+
+The settled Mosaic Studio exposure mechanism is the versioned dataset interface produced
+by `scripts/export_mosaic_snapshot.py` and operated through
+`docs/product/mosaic-snapshot-runbook.md`; Mosaic Studio does not import provider or
+generation code. Dataset-interface v2 design remains tracked in
+`docs/product/hardening-architecture-review.md` §E.
