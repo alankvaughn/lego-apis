@@ -24,7 +24,8 @@ Mosaic Studio is now a standalone app in a separate project. Shared LEGO color a
 
 ## Known Follow-ups
 
-- Recreate or repair `.venv/` after migration; moved scripts still reference the old path.
-- Resolve existing `ruff` findings before treating lint as a clean validation gate.
+- `.venv` verified healthy 2026-07-03 (Python 3.14.6); acceptance contract in
+  `docs/product/hardening-architecture-review.md` Q7.
+- Lint/type/security gates being cleared in hardening Phase 1 (see `CODEX-PLAN.md`).
 - Add or update ownership rules for raw data, processed data, generated outputs, and secrets.
 - Decide how shared color and element data should be exposed to Mosaic Studio and other consumers.

@@ -57,7 +57,8 @@ before you stage anything (hooks can mutate files).
 
 ## Task 1 — Replace stale `CLAUDE.md`; record governance updates
 
-Allowlist: `CLAUDE.md`, `DECISIONS.md`, `CONTEXT.md`
+Allowlist: `CLAUDE.md`, `DECISIONS.md`, `CONTEXT.md`, `CODEX-TASKS-PHASE1.md`,
+`CODEX-TASKS-PHASE1-RULINGS.md` (the latter two per the Q1 ruling, 2026-07-03)
 
 1. Replace the ENTIRE content of `CLAUDE.md` with exactly:
 
@@ -123,7 +124,8 @@ history. Scope: project. Status: active.
 Commit: `docs: replace stale CLAUDE.md and record hardening decisions`
 
 Acceptance: `CLAUDE.md` contains no Mosaic Studio implementation instructions;
-`grep -c "mosaic" CLAUDE.md` ≤ 2 (the boundary references only).
+`grep -c "mosaic" CLAUDE.md` ≤ 3 (amended per RULINGS Q1: the boundary path and the two
+dataset-contract filenames are the only permitted matches).
 
 ## Task 2 — Ruff: fix all 14 findings mechanically
 

@@ -75,3 +75,25 @@ Rationale:
 Scope: project
 
 Status: active
+
+## 2026-07-03: Adopt Hardening Plan And Architecture Review
+
+`CODEX-PLAN.md` defines the phase plan; `docs/product/hardening-architecture-review.md`
+answers all open policy questions and is the decision authority for Phases 1-3.
+
+Key rulings: environment acceptance instead of blind `.venv` repair; fix-all ruff policy
+with no config changes; defusedxml adopted for BrickLink XML (owner-approved behavior
+change); pip-audit network-optional with an authoritative offline gate; synthetic-only
+test fixtures; fail-closed finish policy retained with an owner triage workflow.
+
+Owner ruling 2026-07-03: the Track 2 entry trigger (first real parts purchase) has
+fired. Dataset schema v2 design is unblocked; implementation stays gated on an approved
+v2 spec amendment in mosaic-studio.
+
+Scope: project. Status: active.
+
+## 2026-07-03: Replace Stale CLAUDE.md
+
+`CLAUDE.md` was rewritten as a lego-apis entry point (it previously carried Mosaic
+Studio implementation context flagged 2026-06-26). Historical content remains in git
+history. Scope: project. Status: active.
