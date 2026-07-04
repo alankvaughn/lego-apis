@@ -1,0 +1,4 @@
+unit_type,unit_label,part_name,color_name,rebrickable_name,rgb,finish,available_by_default,notes
+round_plate_1x1,1x1 round plate,Plate Round 1 x 1,Black,,000000,opaque,true,Pick a Brick available; element_id=6512370; source_part_nums=4073;6141; price=$0.05 USD
+round_plate_1x1,1x1 round plate,Plate Round 1 x 1,Transparent,Trans-Clear,EEEEEE,transparent,false,Pick a Brick available; element_id=6512360; source_part_nums=4073; price=$0.06 USD
+cheese_slope_1x1,1x1 cheese slope,Slope 30 1 x 1 x 2/3,Silver Metallic,Metallic Silver,A5A9B4,special,false,Pick a Brick available; element_id=6512345; source_part_nums=54200;18862; price=$0.12 USD
