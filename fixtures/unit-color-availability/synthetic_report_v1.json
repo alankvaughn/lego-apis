@@ -1,0 +1,105 @@
+{
+  "document_type": "unit_color_availability",
+  "fetched_at": "2026-06-24T04:28:14+00:00",
+  "rows": [
+    {
+      "unit_type": "cheese_slope_1x1",
+      "unit_label": "1x1 cheese slope",
+      "part_name": "Slope 30 1 x 1 x 2/3",
+      "rebrickable_color_id": 80,
+      "rebrickable_color_name": "Metallic Silver",
+      "lego_color_name": "Silver Metallic",
+      "element_id": "6512345",
+      "element_ids": [
+        "6512345",
+        "6512346",
+        "6512347"
+      ],
+      "available_element_ids": [
+        "6512345",
+        "6512347"
+      ],
+      "design_id": "54200",
+      "availability": "AVAILABLE",
+      "pab_available": true,
+      "price": "$0.12",
+      "currency": "USD",
+      "color_hex": "#A5A9B4",
+      "source_part_nums": [
+        "54200",
+        "18862"
+      ]
+    },
+    {
+      "unit_type": "cheese_slope_1x1",
+      "unit_label": "1x1 cheese slope",
+      "part_name": "Slope 30 1 x 1 x 2/3",
+      "rebrickable_color_id": 28,
+      "rebrickable_color_name": "Dark Tan",
+      "lego_color_name": null,
+      "element_id": null,
+      "element_ids": [
+        "6512350"
+      ],
+      "available_element_ids": [],
+      "design_id": null,
+      "availability": "NOT_AVAILABLE",
+      "pab_available": false,
+      "price": null,
+      "currency": null,
+      "color_hex": null,
+      "source_part_nums": [
+        "54200"
+      ]
+    },
+    {
+      "unit_type": "round_plate_1x1",
+      "unit_label": "1x1 round plate",
+      "part_name": "Plate Round 1 x 1",
+      "rebrickable_color_id": 41,
+      "rebrickable_color_name": "Trans-Clear",
+      "lego_color_name": "Transparent",
+      "element_id": "6512360",
+      "element_ids": [
+        "6512360"
+      ],
+      "available_element_ids": [
+        "6512360"
+      ],
+      "design_id": "4073",
+      "availability": "AVAILABLE",
+      "pab_available": true,
+      "price": "$0.06",
+      "currency": "USD",
+      "color_hex": "#EEEEEE",
+      "source_part_nums": [
+        "4073"
+      ]
+    },
+    {
+      "unit_type": "round_plate_1x1",
+      "unit_label": "1x1 round plate",
+      "part_name": "Plate Round 1 x 1",
+      "rebrickable_color_id": 0,
+      "rebrickable_color_name": "Black",
+      "lego_color_name": "Black",
+      "element_id": "6512370",
+      "element_ids": [
+        "6512370"
+      ],
+      "available_element_ids": [
+        "6512370"
+      ],
+      "design_id": "4073",
+      "availability": "AVAILABLE",
+      "pab_available": true,
+      "price": "$0.05",
+      "currency": "USD",
+      "color_hex": "#000000",
+      "source_part_nums": [
+        "4073",
+        "6141"
+      ]
+    }
+  ]
+}
