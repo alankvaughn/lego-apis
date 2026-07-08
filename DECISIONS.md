@@ -119,3 +119,34 @@ Key rulings folded in:
 Sequencing: steps 2-4 unblocked in order — crosswalk exporter as v2 sibling file first.
 
 Scope: project. Status: active.
+
+## 2026-07-08: Crosswalk Exporter Merged (Colors & Inventory Step 2)
+
+Branch `crosswalk-exporter` (from tag `pre-crosswalk`) implemented spec
+`docs/product/spec-colors-inventory-integration.md` §3.2.4 and §5 step 2 per
+`CODEX-TASKS-CROSSWALK.md`. Closeout gates all passed: pytest, ruff check,
+ruff format --check, mypy, bandit, offline pre-commit (pip-audit
+network-optional per review Q14), the restricted-paths grep, the
+export_mosaic_snapshot no-touch diff, the secret-leak grep, and
+`git diff --check`. Fable diff review clean; two accepted deviations recorded
+in the session summary (no duplicate-pair count reported; conflicting-duplicate
+check compares full rows).
+
+Step-0 gates referenced: spec approval in lego-apis `DECISIONS.md`
+(2026-07-07) and consumer amendment acceptance in mosaic-studio `DECISIONS.md`
+(2026-07-07).
+
+Consequences:
+
+- `color_id_crosswalk.csv` ships as an advisory sibling in a v2 bundle under
+  review Q24; the v2 manifest and `--verify` are unchanged.
+- Spec §5 step 3 (Part B in mosaic-studio: inventory v2 loader, BrickLink XML
+  import, comparison-key migration) is unblocked once the owner promotes a v2
+  bundle carrying the sibling crosswalk (live crosswalk refresh is UNVERIFIED
+  until the owner smoke test).
+- lego-apis is correctly idle after this merge and that promotion, pending
+  mosaic-studio Part B.
+- Spec §5 step 4 (schema v3) remains gated on one full promoted v2 cycle; no
+  v3 task files exist or are scoped.
+
+Scope: project. Status: active.
