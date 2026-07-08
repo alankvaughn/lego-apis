@@ -54,6 +54,52 @@ Request and network exceptions are fail-fast. An aborted refresh emits no main r
 or audit file for that run; a missing audit file means the run failed, not that nothing
 was queried. Do not promote after an error.
 
+## Crosswalk Refresh (Live, UNVERIFIED)
+
+This step contacts Rebrickable to refresh the color catalog used for
+`color_id_crosswalk.csv`. It is independent of schema v3 and may be promoted as an
+advisory sibling file in a schema v2 bundle under review Q24.
+
+- [ ] After the first successful owner smoke test, replace **UNVERIFIED** in this
+      section heading with **VERIFIED YYYY-MM-DD** and record evidence (terminal log
+      or reviewed artifact path) in the same commit.
+
+```bash
+UV_CACHE_DIR=.uv-cache uv run python providers/rebrickable/fetch_colors.py
+```
+
+Expected outputs:
+
+```text
+data/raw/rebrickable/colors.json
+data/processed/rebrickable/colors.json
+```
+
+Export the crosswalk into the staged v2 bundle directory:
+
+```bash
+UV_CACHE_DIR=.uv-cache uv run python scripts/export_color_crosswalk.py
+```
+
+Expected output:
+
+```text
+outputs/mosaic-dataset-v2/color_id_crosswalk.csv
+```
+
+When promoting a v2 bundle for Mosaic Studio Part B, copy the crosswalk beside the
+canonical trio:
+
+```bash
+cp outputs/mosaic-dataset-v2/color_id_crosswalk.csv \
+  ../mosaic-studio/data/color_id_crosswalk.csv
+```
+
+Until schema v3 makes `color_id_crosswalk.csv` canonical, it is advisory: do not edit
+the v2 manifest to include it, and do not treat its presence as changing v2
+`--verify`. Mosaic Studio's BrickLink XML import reads the file from the promoted
+bundle directory when available.
+
 ## 4. Export
 
 Choose and record one timezone-aware UTC timestamp. Reuse the exact value for every
