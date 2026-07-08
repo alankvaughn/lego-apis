@@ -82,3 +82,27 @@ class RebrickableClient:
         merged["previous"] = None
         merged["results"] = results
         return merged
+
+    def get_colors(self, page_size: int = 1000) -> dict[str, Any]:
+        first_page = self.get("colors/", {"page_size": page_size})
+        results = list(first_page.get("results", []))
+        next_url = first_page.get("next")
+
+        while next_url:
+            request = Request(
+                next_url,
+                headers={
+                    "Authorization": f"key {self.api_key}",
+                    "User-Agent": "lego-apis-workspace/0.1",
+                },
+            )
+            with urlopen(request, timeout=30) as response:
+                page = json.loads(response.read().decode("utf-8"))
+            results.extend(page.get("results", []))
+            next_url = page.get("next")
+
+        merged = dict(first_page)
+        merged["next"] = None
+        merged["previous"] = None
+        merged["results"] = results
+        return merged
