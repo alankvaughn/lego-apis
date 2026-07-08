@@ -1,0 +1,46 @@
+{
+    "colors": [
+        {
+            "external_ids": {"BrickLink": {"ext_descrs": [["Shared BL"]], "ext_ids": [77]}},
+            "id": 31,
+            "is_trans": false,
+            "name": "Shared B",
+            "rgb": "654321"
+        },
+        {"external_ids": {}, "id": 40, "is_trans": false, "name": "No BrickLink", "rgb": "ABCDEF"},
+        {
+            "external_ids": {
+                "BrickLink": {
+                    "ext_descrs": [["BL Bright Alt"], ["BL Bright"], ["BL Bright Alt"]],
+                    "ext_ids": [22, 21, 22]
+                }
+            },
+            "id": 20,
+            "is_trans": false,
+            "name": "Bright Test",
+            "rgb": "#aabbcc"
+        },
+        {
+            "external_ids": {"BrickLink": {"ext_descrs": [[]], "ext_ids": [55]}},
+            "id": 50,
+            "is_trans": false,
+            "name": "Blank Name",
+            "rgb": "00aa00"
+        },
+        {
+            "external_ids": {"BrickLink": {"ext_descrs": [["Black"]], "ext_ids": [11]}},
+            "id": 10,
+            "is_trans": false,
+            "name": "Black",
+            "rgb": "000001"
+        },
+        {
+            "external_ids": {"BrickLink": {"ext_descrs": [["Shared BL"]], "ext_ids": [77]}},
+            "id": 30,
+            "is_trans": false,
+            "name": "Shared A",
+            "rgb": "123456"
+        }
+    ],
+    "fetched_at": "2026-07-07T00:00:00Z"
+}

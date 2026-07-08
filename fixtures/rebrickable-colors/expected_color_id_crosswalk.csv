@@ -1,0 +1,7 @@
+rebrickable_color_id,rebrickable_color_name,rgb,bricklink_color_id,bricklink_color_name
+10,Black,000001,11,Black
+20,Bright Test,AABBCC,21,BL Bright
+20,Bright Test,AABBCC,22,BL Bright Alt
+30,Shared A,123456,77,Shared BL
+31,Shared B,654321,77,Shared BL
+50,Blank Name,00AA00,55,
