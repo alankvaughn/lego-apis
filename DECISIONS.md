@@ -97,3 +97,25 @@ Scope: project. Status: active.
 `CLAUDE.md` was rewritten as a lego-apis entry point (it previously carried Mosaic
 Studio implementation context flagged 2026-06-26). Historical content remains in git
 history. Scope: project. Status: active.
+
+## 2026-07-07: Approve Colors & Inventory Integration Spec
+
+`docs/product/spec-colors-inventory-integration.md` is approved as written (owner,
+2026-07-07). The companion consumer amendment
+(`docs/product/mosaic-studio-colors-inventory-amendment.md`) was accepted into the
+mosaic-studio repo the same day, satisfying both gates of step 0.
+
+Key rulings folded in:
+
+- Buyable (v3) = buyable from >=1 tracked source, evidenced per-source in
+  `color_source_availability.csv`; PaB-only remains the shipped reality until OPEN-1.
+- Inventory interchange v2 keys on `(unit_type, rebrickable_color_id)`; first-class
+  sources are manual CSV (V1, accepted indefinitely) and BrickLink XML file import.
+- lego-apis owns the format contract and the `color_id_crosswalk.csv` exporter;
+  mosaic-studio owns file-import parsers and UI.
+- OPEN-1 (BrickLink availability data path), OPEN-2 (marketplace predicate/price
+  statistic), and OPEN-3 (condition aggregation) are deferred; they block only step 5.
+
+Sequencing: steps 2-4 unblocked in order — crosswalk exporter as v2 sibling file first.
+
+Scope: project. Status: active.
