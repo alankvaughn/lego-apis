@@ -54,15 +54,26 @@ Request and network exceptions are fail-fast. An aborted refresh emits no main r
 or audit file for that run; a missing audit file means the run failed, not that nothing
 was queried. Do not promote after an error.
 
-## Crosswalk Refresh (Live, UNVERIFIED)
+## Crosswalk Refresh (Live, VERIFIED 2026-07-09)
 
 This step contacts Rebrickable to refresh the color catalog used for
 `color_id_crosswalk.csv`. It is independent of schema v3 and may be promoted as an
 advisory sibling file in a schema v2 bundle under review Q24.
 
-- [ ] After the first successful owner smoke test, replace **UNVERIFIED** in this
-      section heading with **VERIFIED YYYY-MM-DD** and record evidence (terminal log
-      or reviewed artifact path) in the same commit.
+- [x] Owner smoke test passed 2026-07-09 (Alan Vaughn, local machine). Evidence:
+
+  ```text
+  alanvaughn@Alans-MacBook-Pro lego-apis % UV_CACHE_DIR=.uv-cache uv run python providers/rebrickable/fetch_colors.py
+  UV_CACHE_DIR=.uv-cache uv run python scripts/export_color_crosswalk.py
+  Fetched colors: 275
+  Raw colors: /Users/alanvaughn/Library/Mobile Documents/com~apple~CloudDocs/Projects/active/lego-apis/data/raw/rebrickable/colors.json
+  Processed colors: /Users/alanvaughn/Library/Mobile Documents/com~apple~CloudDocs/Projects/active/lego-apis/data/processed/rebrickable/colors.json
+  Exported 216 color crosswalk rows to /Users/alanvaughn/Library/Mobile Documents/com~apple~CloudDocs/Projects/active/lego-apis/outputs/mosaic-dataset-v2/color_id_crosswalk.csv
+  ```
+
+  Artifact path: `outputs/mosaic-dataset-v2/color_id_crosswalk.csv` (216 data rows,
+  header + 217 lines total; local-only, not committed per `secrets/`, `data/`,
+  `outputs/` being ignored).
 
 ```bash
 UV_CACHE_DIR=.uv-cache uv run python providers/rebrickable/fetch_colors.py
