@@ -150,3 +150,47 @@ Consequences:
   v3 task files exist or are scoped.
 
 Scope: project. Status: active.
+
+## 2026-07-09: Schema v2 Bundle Promoted to Mosaic Studio
+
+Owner promoted the first schema v2 bundle (`unit_palettes.csv`,
+`unit_color_elements.csv`, `manifest.json`) plus the advisory
+`color_id_crosswalk.csv` sibling to `mosaic-studio/data/`. Consumer commit:
+`3a4e97d` (references producer `source_commit` `634f8fe8`).
+
+Gates passed:
+
+- Crosswalk refresh smoke test verified 2026-07-09 (runbook "Crosswalk
+  Refresh" section), evidence recorded in
+  `docs/product/mosaic-snapshot-runbook.md`.
+- v2 export + `--verify` run by owner locally (sandbox toolchain couldn't run
+  the pinned Python 3.14 interpreter, so export/verify/promotion mechanics
+  ran on the owner's machine).
+- Manifest review: `source_sha256`, both CSV `sha256` values, and
+  `source_commit` all independently recomputed/confirmed against the
+  exported files and repo HEAD. `exported_palette_row_count` (262) matches
+  the prior committed v1 `exported_row_count` exactly, and
+  `provider_fetched_at` is unchanged from v1 -- this promotion is a schema
+  reformat of the already-reviewed v1 source, not a new data refresh.
+- No `--diff-against` comparison was possible: this is the first v2 cycle,
+  so `mosaic-studio/data/` had no prior v2 bundle to diff against.
+- Known gap: no local `unit-color-availability-audit.json` exists to
+  independently re-check the audit trail for this source file (the file
+  predates this session and the audit output is gitignored local state).
+  Accepted since the underlying report is byte-identical to the
+  already-promoted v1 source.
+- Consumer `pytest tests/ -q`: 50 passed, 5 skipped (e2e browser smoke,
+  gated behind `MOSAIC_E2E=1`), run with `PYTHONPATH=.` set locally.
+
+Consequences:
+
+- Schema v1 promotion history remains recoverable in Git; this is the first
+  complete v2 promotion cycle, per `CODEX-PLAN.md` Phase 4 gate ("v1
+  snapshot re-exports byte-identical... v2 verified against fixtures;
+  mosaic-studio contract tests still pass").
+- Spec §5 step 3 is now unblocked: Mosaic Studio Part B (inventory v2
+  loader, BrickLink XML import, comparison-key migration) may proceed.
+- Spec §5 step 4 (schema v3) is now eligible per the "one full promoted v2
+  cycle" gate; no v3 task files exist or are scoped yet.
+
+Scope: project. Status: active.
