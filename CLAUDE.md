@@ -6,9 +6,13 @@ This is the LEGO provider/API/data workspace. It is NOT Mosaic Studio; that app 
 Read in order:
 
 1. `AGENTS.md` — working rules and project boundaries.
-2. `CODEX-PLAN.md` — phase plan for the current hardening effort.
-3. `docs/product/hardening-architecture-review.md` — decision authority for that plan.
-4. `CONTEXT.md` — project role and relationships.
+2. `CONTEXT.md` — project role and relationships.
+3. `docs/product/roadmap.md` — current product direction.
+4. The spec under `docs/product/` for whatever you are working on.
+
+The 2026-07 hardening effort is complete. Its plan (`CODEX-PLAN.md`) and decision
+authority (`docs/product/hardening-architecture-review.md`) are historical context;
+executed task files live in `docs/archive/codex-tasks/`.
 
 Rules that override anything else you infer:
 

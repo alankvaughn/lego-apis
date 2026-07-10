@@ -1,5 +1,11 @@
 # Codex Execution Plan — lego-apis Hardening
 
+> **Status update (2026-07-10): this hardening effort is complete.** Phases 1–4 and the
+> crosswalk exporter shipped; closeouts are recorded in `DECISIONS.md` (crosswalk closeout
+> `c472280`; schema v2 bundle promotion `de0e74e`). This file is retained as the historical
+> "how"; the executed task files live in `docs/archive/codex-tasks/`. For current work,
+> start from `docs/product/roadmap.md`.
+
 Status: reconciled 2026-07-03. Companion to `docs/product/plan-shared-dataset-hardening.md`
 (the "why"); this file owns the "how" for Codex-executed phases. Borrows the proven
 operating model from mosaic-studio and the CODEX-TASKS pattern from lego-moc-backlog.

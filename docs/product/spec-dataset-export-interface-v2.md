@@ -13,6 +13,8 @@ approved and the companion mosaic-studio amendment
 Decision authority remains the hardening architecture review, as amended by the owner
 ruling above.
 
+Status update (2026-07-10): implemented and shipped. The v2 snapshot is the live Mosaic Studio dataset contract; the schema v2 bundle was promoted to mosaic-studio (`de0e74e`). Operations: `docs/product/mosaic-snapshot-runbook.md`.
+
 ## 1. Why v2 exists
 
 v1 emits buyable Pick-a-Brick rows but flattens element IDs, source part numbers, and
