@@ -1,0 +1,228 @@
+---
+Title: The LEGO Data Ecosystem — Comprehensive Survey
+Author: Alan
+Date: 2026-06-28
+---
+
+# The LEGO Data Ecosystem — Comprehensive Survey
+
+## Overview
+This document maps the modern LEGO data ecosystem: **where LEGO data originates, how it flows through official and community channels, who maintains it, and which sources are authoritative versus convenient**. It focuses on data sources, APIs, datasets, and community infrastructure that power advanced LEGO tools.
+
+---
+
+## 1. Official LEGO data
+
+### 1.1 Primary official sources
+- **LEGO.com (product pages)**  
+  **Data:** set metadata, product images, official set numbers, release dates, retail prices, product descriptions, instruction PDFs.  
+  **Access:** public HTML pages and downloadable instruction PDFs. Bulk access requires scraping or use of internal APIs.  
+  **Stability:** product pages are stable; page structure and internal endpoints can change.
+
+- **Pick‑A‑Brick (PaB)**  
+  **Data:** PaB inventory, element/variant IDs, color IDs, prices, stock/availability for PaB items.  
+  **Access:** public PaB pages; site uses internal GraphQL endpoints that have been reverse‑engineered by the community. Bulk programmatic access typically requires reverse‑engineered GraphQL calls or scraping.  
+  **Stability:** PaB inventory changes with releases and restocks; internal API schema is fragile.
+
+- **LEGO Builder app / LEGO.com internal APIs**  
+  **Data:** interactive model data, part images, thumbnails, some element metadata.  
+  **Access:** internal REST/GraphQL endpoints used by apps; many have been reverse‑engineered. Not officially documented for public use.  
+  **Stability:** internal and subject to change without notice.
+
+- **LEGO Instructions & Images**  
+  **Data:** official instruction PDFs, step images, high‑resolution product photography.  
+  **Access:** instruction PDFs are publicly available on LEGO.com; images are embedded in product pages and served via CDN. Bulk harvesting requires scraping.
+
+- **LEGO Studio (BrickLink Studio after acquisition)**  
+  **Data:** model files (.io), LXFML exports, part geometry, color mappings, part metadata.  
+  **Access:** Studio is a downloadable tool that exports machine‑readable files; file formats are community‑documented.  
+  **Stability:** file formats are relatively stable; Studio updates can change export details.
+
+- **BrickLink (post‑acquisition by LEGO)**  
+  **Data:** marketplace catalog, item listings, price guides, store inventories, wanted lists, part ↔ design mappings.  
+  **Access:** BrickLink provides official APIs for sellers and buyers; catalog data is accessible via the site and API. Post‑acquisition, BrickLink's catalog is increasingly treated as a canonical marketplace source.  
+  **Stability:** marketplace data is dynamic; catalog identifiers are stable but listing data is real‑time.
+
+### 1.2 What exists vs how to access
+- **Element IDs / Design IDs:** authoritative values originate from LEGO (molded numbers, internal design records). Publicly discoverable via inventories, instructions, and LEGO systems; community projects map and normalize them. Some mappings require scraping or reverse engineering.
+- **Set inventories:** published by LEGO in product pages and instruction inventories; community mirrors (Rebrickable, Brickset) normalize and provide bulk downloads.
+- **Pricing & availability:** LEGO retail prices and PaB prices are authoritative on LEGO channels; marketplace prices (BrickLink, BrickOwl) reflect secondary market and are authoritative for market pricing.
+- **Images & instructions:** official images and PDFs are public; high‑resolution assets are served via LEGO CDNs and may require scraping for bulk retrieval.
+- **Internal-only data:** some internal APIs, telemetry, and proprietary mappings (e.g., internal color spaces, unreleased design metadata) are not public and require reverse engineering to access.
+
+---
+
+## 2. Community data sources
+
+### 2.1 Major community-maintained databases and roles
+- **Rebrickable**  
+  **Role:** canonical community dataset for parts, sets, and build instructions; provides normalized part ↔ set mappings, color normalization, and a stable REST API plus bulk CSV downloads. Widely used for build planning, part substitution, and inventory management.
+
+- **Brickset**  
+  **Role:** authoritative set metadata, release dates, and instruction indexing. Offers an API for set lookups and is trusted for historical release information.
+
+- **LDraw**  
+  **Role:** open standard for part geometry and CAD interchange; provides part geometry files (.ldr/.mpd) used by CAD tools and Studio. Maintained by community contributors.
+
+- **Peeron (historical)**  
+  **Role:** early part database and inventories; historically important for part ID mapping and community research.
+
+- **BrickLink**  
+  **Role:** marketplace catalog and price guide; provides seller inventories and historical price data. Post‑acquisition, increasingly integrated with LEGO's ecosystem.
+
+- **BrickOwl**  
+  **Role:** alternative marketplace with its own catalog and APIs; useful for cross‑market price comparisons.
+
+- **New Elementary**  
+  **Role:** research and documentation for advanced building techniques and new parts; authoritative for stud/hinge/technic innovations and part analysis.
+
+- **BrickMerge / Brick Economy / Brick Insights**  
+  **Role:** market analytics, price tracking, and historical price datasets derived from marketplace data (BrickLink, BrickOwl).
+
+- **Brick Architect / BrickHunter / Brickognize**  
+  **Role:** specialized tools and projects for instructions, part recognition, and model analysis.
+
+- **Peer‑reviewed or niche projects**  
+  **Role:** many smaller projects maintain curated lists (e.g., color catalogs, part family trees) that are highly respected by experienced builders.
+
+### 2.2 How community sources are used
+- **Normalization:** community projects normalize LEGO's inconsistent naming, color IDs, and part variants into consistent schemas.
+- **Mirroring & backups:** Rebrickable and Brickset act as mirrors of official inventories and provide bulk exports.
+- **Analytics:** Brick Economy and Brick Insights analyze marketplace data to produce price trends and valuations.
+- **CAD & modeling:** LDraw and Studio formats enable geometry exchange and model rendering.
+
+---
+
+## 3. Data lineage
+
+For each important source, where the data comes from and how it's maintained:
+
+### 3.1 LEGO.com / PaB
+- **Origin:** LEGO internal systems (product database, PaB inventory management).  
+- **Acquisition by community:** scraped or accessed via reverse‑engineered GraphQL endpoints.  
+- **Ownership:** LEGO owns the canonical data; community projects republish derived datasets.  
+- **Who discovers new items:** LEGO publishes new PaB items; community scrapers and watchers detect and propagate updates.
+
+### 3.2 BrickLink
+- **Origin:** seller listings and BrickLink catalog (community + BrickLink curation).  
+- **Acquisition:** official API for sellers; public catalog pages.  
+- **Ownership:** BrickLink owns marketplace data; LEGO ownership of BrickLink (post‑acquisition) blurs boundaries.  
+- **Who maps design ↔ element IDs:** BrickLink catalog maintainers and community contributors map design IDs to marketplace items.
+
+### 3.3 Rebrickable
+- **Origin:** aggregated from LEGO releases, BrickLink, Brickset, user submissions, and community curation.  
+- **Acquisition:** manual curation, imports, and automated ingestion of public inventories.  
+- **Ownership:** Rebrickable owns its normalized dataset; it credits original sources.  
+- **Who maps design ↔ element IDs:** Rebrickable's team and community contributors perform mapping and reconciliation.
+
+### 3.4 Brickset
+- **Origin:** aggregated from LEGO announcements, official product pages, and community contributions.  
+- **Acquisition:** manual curation and imports.  
+- **Ownership:** Brickset maintains its own dataset and API.
+
+### 3.5 LDraw / Studio
+- **Origin:** community contributions and reverse‑engineered geometry from parts.  
+- **Acquisition:** manual modeling and community submissions.  
+- **Ownership:** community‑owned open formats.
+
+### 3.6 Derived lineage examples (who discovers what)
+- **New Pick‑A‑Brick inventory:** first published by LEGO; community scrapers detect and publish mirrors.
+- **Element IDs:** originate from LEGO; discovered by parsing inventories, instructions, and PaB listings; community projects catalog them.
+- **Design ID → Element ID mappings:** often mapped by BrickLink and Rebrickable via instruction inventories and marketplace listings.
+- **New colors:** published by LEGO (product pages, Studio color palettes); community projects validate and normalize color IDs.
+- **Inventory changes:** detected by community scrapers (PaB watchers, BrickLink listing monitors) and by marketplace APIs.
+
+---
+
+## 4. Update cadence
+
+### 4.1 Typical cadences by source
+- **LEGO product pages / PaB:** **Event‑driven** (set releases, restocks). Changes occur around official release dates and seasonal updates.  
+  **Reliability:** high for authoritative content; API endpoints are unstable.  
+  **Community trust:** high for official inventory and images.
+
+- **BrickLink marketplace:** **Near‑real‑time** for listings; catalog updates are continuous.  
+  **Reliability:** high for marketplace state; historical price data depends on retention policies.  
+  **Community trust:** high for market pricing.
+
+- **Rebrickable:** **Periodic/manual** updates; bulk exports updated on a schedule determined by maintainers.  
+  **Reliability:** high for normalized data; maintenance activity is active.  
+  **Community trust:** very high.
+
+- **Brickset:** **Manual / per release** updates; active around new set announcements.  
+  **Reliability:** high for release metadata; maintenance is steady.
+
+- **LDraw / Studio parts:** **Manual / contributor‑driven** updates; new part geometry added as contributors model parts.  
+  **Reliability:** high for modeled parts; coverage varies by part.
+
+### 4.2 Historical reliability & maintenance
+- **Official sources:** authoritative but can change internal APIs without notice.  
+- **Community sources:** generally reliable and actively maintained; Rebrickable and Brickset have strong track records. LDraw and Studio depend on volunteer contributions.
+
+---
+
+## 5. APIs and machine-readable data
+
+### 5.1 Notable official APIs and formats
+- **BrickLink API (official)**  
+  **Type:** REST; OAuth or API key authentication for sellers.  
+  **Data:** catalog, orders, store inventory, price guides.  
+  **Docs & maintenance:** official documentation available; actively maintained.
+
+- **LEGO internal GraphQL endpoints (Pick‑A‑Brick / Builder)**  
+  **Type:** GraphQL (internal).  
+  **Data:** PaB inventory, element metadata, images.  
+  **Access:** undocumented; accessed via reverse engineering.  
+  **Stability:** fragile; no official guarantees.
+
+- **LEGO.com product pages / instruction PDFs**  
+  **Type:** HTML pages and PDF downloads.  
+  **Access:** public; bulk requires scraping.
+
+- **Studio / LXFML / .io exports**  
+  **Type:** machine‑readable model files (XML/JSON variants), LDraw formats.  
+  **Access:** exported from Studio; community tools parse these formats.
+
+### 5.2 Community APIs and datasets
+- **Rebrickable API**  
+  **Type:** REST; API key required.  
+  **Data:** sets, parts, colors, part ↔ set mappings, user inventories.  
+  **Formats:** JSON; bulk CSV downloads available.  
+  **Docs & maintenance:** well‑documented; actively maintained.
+
+- **Brickset API**  
+  **Type:** REST/XML/JSON; API key required.  
+  **Data:** set metadata, release dates, instruction indexes.  
+  **Docs & maintenance:** stable and documented.
+
+- **LDraw parts library**  
+  **Type:** file repository (.ldr/.mpd); community documentation.  
+  **Data:** part geometry and metadata.  
+  **Access:** public downloads.
+
+- **Marketplace exports**  
+  **Type:** CSV/XML exports for wanted lists and inventories (BrickLink wanted list XML, etc.).  
+  **Data:** seller inventories, wanted lists.
+
+### 5.3 For each API/format (summary)
+- **Authentication:** varies — official marketplace APIs require OAuth/API keys; community APIs (Rebrickable, Brickset) require API keys. Reverse‑engineered LEGO GraphQL endpoints typically require no formal auth but may use session cookies and CSRF tokens.
+- **Rate limits:** documented for official APIs (BrickLink, Rebrickable); reverse‑engineered endpoints have implicit limits and can trigger anti‑scraping protections.
+- **Licensing:** official data is proprietary; community datasets have varying licenses (Rebrickable terms, LDraw open license). Respect each source's terms for redistribution.
+- **Documentation quality:** BrickLink and Rebrickable have good docs; LEGO internal APIs are undocumented; LDraw has community documentation.
+
+---
+
+## Appendix A — Practical notes for builders and developers
+
+- **Authoritative sources:** LEGO product pages, official instruction PDFs, BrickLink catalog (for marketplace mappings).  
+- **Best community mirrors:** Rebrickable (normalized datasets and bulk downloads), Brickset (release metadata), LDraw (geometry).  
+- **When to trust which source:** use LEGO for canonical product metadata and images; use BrickLink for market pricing; use Rebrickable for normalized inventories and programmatic access.
+- **Caveats:** internal APIs are fragile; scraping can violate terms of service; always check licensing before redistributing datasets.
+
+---
+
+## Appendix B — Suggested next steps (if you want a deeper export)
+
+- Produce a **detailed lineage diagram** mapping each data field (element ID, color, price, image) to its primary source and community mirrors.  
+- Create a **prioritized API inventory** with sample endpoints, auth steps, and rate limits.  
+- Generate **scripts** to ingest and normalize data from LEGO, BrickLink, and Rebrickable into a unified schema.
