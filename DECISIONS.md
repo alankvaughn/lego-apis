@@ -276,3 +276,36 @@ Follow-up recorded per plan closeout: the element-enrichment interface
 the two consumers lands second refactors toward sharing (spec §3 discipline).
 
 Scope: project. Status: active.
+
+## 2026-07-12: Wanted-List Guardrails MVP Merged To Main
+
+Branch `wanted-list-guardrails` (`e7935f5`, `d8e64a7`) fast-forward merged into
+`main` after the 2026-07-11 closeout. Working tree clean post-merge; the
+branch is fully contained in `main` and may be deleted at any time.
+
+Scope: project. Status: active.
+
+## 2026-07-12: Schema v3 Slice (Part A) Selected As Next Track
+
+With the wanted-list guardrails MVP merged and idle, three tracks were
+eligible: element-enrichment interface (DRAFT, 4 unresolved OPENs, needs an
+owner ruling pass before any task file can exist), schema v3 slice (parked,
+additive, eligible now that one full v2 promotion cycle closed 2026-07-09),
+and clearance-set evaluation (named in the roadmap, no spec drafted yet).
+Owner selected **schema v3, Part A only** (this session).
+
+`docs/product/spec-colors-inventory-integration.md` §5 step 4 gate is
+satisfied. Scope is Part A with `sources = ["pab"]` only, per the spec's own
+sequencing: the row set is deliberately identical to v2's until OPEN-1/OPEN-2
+are ruled and step 5 (activating `bricklink`) is unblocked. Execution plan:
+`CODEX-TASKS-SCHEMA-V3.md` (repo root). Execution has NOT started; the owner
+tag `pre-schema-v3` and branch creation are the first execution steps.
+
+Consequences:
+
+- Element-enrichment interface and clearance-set evaluation remain eligible
+  and additive; deliberately parked, lose nothing by waiting.
+- No change to OPEN-1/OPEN-2/OPEN-3 — all remain unruled and continue to
+  block only step 5.
+
+Scope: project. Status: active.
