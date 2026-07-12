@@ -1,4 +1,5 @@
 # Local credentials and machine-specific config
+.claude/settings.local.json
 secrets/*
 !secrets/README.md
 .env
