@@ -49,3 +49,33 @@ To output only exact currently available Pick a Brick rows:
 python3 providers/lego-com/pick-a-brick/report_unit_color_availability.py \
   --available-only
 ```
+
+## Watched Elements
+
+Report current Pick a Brick availability and price for an explicit watch list of LEGO
+element IDs. This is the shared PaB price source for the wanted-list guardrails pipeline
+(`scripts/wanted_list_guardrails.py`) and the element-enrichment interface; both consume
+the processed report offline.
+
+```bash
+python3 providers/lego-com/pick-a-brick/report_watched_elements.py \
+  --watch-list path/to/watch-list.json
+```
+
+The watch list is a JSON object: `{"element_ids": ["300126", "4211436"]}`. Malformed
+watch lists (non-string, empty, padded, or duplicate IDs) fail closed with no output
+written. Every watched element gets a record in the report — "not buyable" and
+"zero rows" are answers, not omissions. It writes, by default under
+`data/processed/lego-com/pick-a-brick/watched-elements/`:
+
+- `<stem>.report.json` — one record per watched element: `element_id`, `pab_available`
+  (exact match and currently `AVAILABLE`), `price_cents` + `currency` when the provider
+  returned typed money, locale, and record-level provenance; report-level
+  `provider_fetched_at`, locale, and the watch-list sha256.
+- `<stem>.audit.json` — per-query result taxonomy (`rows`, `zero_rows`,
+  `no_exact_match`, `not_available`, `error`), so misses are auditable.
+
+This is a live-path script: it is operated by a human via
+`docs/product/wanted-list-runbook.md`, never by agent-executed tasks or tests. The
+report/audit builders are pure and covered by `tests/test_report_watched_elements.py`
+from synthetic payloads.
