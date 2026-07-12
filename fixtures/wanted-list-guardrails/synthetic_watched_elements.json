@@ -1,0 +1,117 @@
+{
+  "document_type": "watched_element_report",
+  "schema_version": 1,
+  "source": "lego-com-pick-a-brick",
+  "provider_fetched_at": "2026-07-10T12:00:00+00:00",
+  "locale": "en-us",
+  "watch_list_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "summary": {
+    "total": 5,
+    "available": 4,
+    "not_available": 1,
+    "query_results": {
+      "rows": 4,
+      "zero_rows": 0,
+      "no_exact_match": 0,
+      "not_available": 1,
+      "error": 0
+    }
+  },
+  "records": [
+    {
+      "element_id": "60001",
+      "pab_available": true,
+      "price_cents": 400,
+      "currency": "USD",
+      "locale": "en-us",
+      "provenance": {
+        "source": "lego-com-pick-a-brick",
+        "queried_id": "60001",
+        "query_result": "rows",
+        "row_count": 1,
+        "error": null,
+        "exact_match": true,
+        "returned_element_id": "60001",
+        "returned_design_id": "7001",
+        "returned_name": "Synthetic Brick A",
+        "availability": "AVAILABLE"
+      }
+    },
+    {
+      "element_id": "60002",
+      "pab_available": true,
+      "price_cents": 300,
+      "currency": "USD",
+      "locale": "en-us",
+      "provenance": {
+        "source": "lego-com-pick-a-brick",
+        "queried_id": "60002",
+        "query_result": "rows",
+        "row_count": 1,
+        "error": null,
+        "exact_match": true,
+        "returned_element_id": "60002",
+        "returned_design_id": "7002",
+        "returned_name": "Synthetic Brick B",
+        "availability": "AVAILABLE"
+      }
+    },
+    {
+      "element_id": "60003",
+      "pab_available": true,
+      "price_cents": 300,
+      "currency": "USD",
+      "locale": "en-us",
+      "provenance": {
+        "source": "lego-com-pick-a-brick",
+        "queried_id": "60003",
+        "query_result": "rows",
+        "row_count": 1,
+        "error": null,
+        "exact_match": true,
+        "returned_element_id": "60003",
+        "returned_design_id": "7003",
+        "returned_name": "Synthetic Brick C",
+        "availability": "AVAILABLE"
+      }
+    },
+    {
+      "element_id": "60004",
+      "pab_available": false,
+      "price_cents": 500,
+      "currency": "USD",
+      "locale": "en-us",
+      "provenance": {
+        "source": "lego-com-pick-a-brick",
+        "queried_id": "60004",
+        "query_result": "not_available",
+        "row_count": 1,
+        "error": null,
+        "exact_match": true,
+        "returned_element_id": "60004",
+        "returned_design_id": "7004",
+        "returned_name": "Synthetic Brick D",
+        "availability": "OUT_OF_STOCK"
+      }
+    },
+    {
+      "element_id": "60009",
+      "pab_available": true,
+      "price_cents": 250,
+      "currency": "USD",
+      "locale": "en-us",
+      "provenance": {
+        "source": "lego-com-pick-a-brick",
+        "queried_id": "60009",
+        "query_result": "rows",
+        "row_count": 1,
+        "error": null,
+        "exact_match": true,
+        "returned_element_id": "60009",
+        "returned_design_id": "7009",
+        "returned_name": "Synthetic Brick E",
+        "availability": "AVAILABLE"
+      }
+    }
+  ]
+}

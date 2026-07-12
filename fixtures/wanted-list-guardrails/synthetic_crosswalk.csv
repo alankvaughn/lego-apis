@@ -1,0 +1,8 @@
+rebrickable_color_id,rebrickable_color_name,rgb,bricklink_color_id,bricklink_color_name
+4,Synthetic Red,FF0000,11,Syn Red
+6,Synthetic Blue,0000FF,22,Syn Blue
+8,Synthetic Yellow,FFFF00,33,Syn Yellow
+9,Synthetic White,FFFFFF,44,Syn White
+10,Synthetic Black,050505,55,Syn Black
+71,Synthetic Green A,00FF00,99,Syn Green
+72,Synthetic Green B,00EE00,99,Syn Green

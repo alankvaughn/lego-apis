@@ -1,0 +1,6 @@
+{
+  "policy_version": 1,
+  "mode": "minus_cents",
+  "value": 1,
+  "currency": "USD"
+}

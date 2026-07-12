@@ -1,0 +1,2 @@
+# Golden CSV fixtures intentionally use CRLF to match emitted BrickLink-review files.
+fixtures/wanted-list-guardrails/*.csv whitespace=cr-at-eol

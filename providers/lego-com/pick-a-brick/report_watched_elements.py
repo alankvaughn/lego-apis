@@ -172,9 +172,7 @@ def build_watched_report(
         "not_available": sum(1 for record in records if not record["pab_available"]),
         "query_results": {
             result_name: sum(
-                1
-                for record in records
-                if record["provenance"]["query_result"] == result_name
+                1 for record in records if record["provenance"]["query_result"] == result_name
             )
             for result_name in AUDIT_RESULT_NAMES
         },
