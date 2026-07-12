@@ -1,10 +1,12 @@
-# Wanted-List Price Guardrails MVP — Direction Sketch
+# Wanted-List Price Guardrails MVP
 
-Status: **DRAFT — direction sketch, not implementation-ready.** Authored 2026-07-07 as part
-of the cross-project vision handoff (`lego-moc-backlog/VISION.md`). This specs the roadmap's
-"Early MVP Shape" (`docs/product/roadmap.md`) into an actionable direction; the roadmap's
-"Wanted List Update Rules To Preserve" are normative inputs, restated in §4. Open decision
-points are marked **OPEN**.
+Status: **APPROVED — implementation-ready** (owner, 2026-07-11). Originally authored
+2026-07-07 as a direction sketch during the cross-project vision handoff
+(`lego-moc-backlog/VISION.md`); promoted 2026-07-11 with all §5 decision points ruled
+(rulings recorded in §5 and `DECISIONS.md` 2026-07-11). This specs the roadmap's "Early
+MVP Shape" (`docs/product/roadmap.md`); the roadmap's "Wanted List Update Rules To
+Preserve" are normative inputs, restated in §4. Execution plan:
+`CODEX-TASKS-WANTED-LIST.md`. Implementation grounding in existing code: §8.
 
 ## 1. Problem
 
@@ -66,12 +68,14 @@ automation first, UI later.
 
 ## 5. Decision points
 
-| # | Question | State |
+All four points ruled by owner 2026-07-11 (recorded in `DECISIONS.md`):
+
+| # | Question | Ruling |
 |---|---|---|
-| OPEN-1 | PaB price source for arbitrary wanted-list elements: extend the existing PaB fetch to a generic watched-element report (shared with the enrichment interface — recommended) vs. a bespoke fetch stage | Architect ruling at implementation |
-| OPEN-2 | Mapping confidence model: v1 proposal is a coarse enum (`exact` / `assumed` / `ambiguous` / `unmapped`) with the rule that only `exact` rows get auto-suggested prices | Default coarse enum |
-| OPEN-3 | Where the max-price policy lives: config file under `config/` (recommended) vs. CLI flags | Default config file |
-| OPEN-4 | Whether suggestion output includes rows whose suggested max ≥ current max (no change needed): include with `no_change` marker (recommended — completeness aids review) vs. omit | Default include |
+| OPEN-1 | PaB price source for arbitrary wanted-list elements | **RULED: generic watched-element report**, shared with the element-enrichment interface. A new live-path script (`providers/lego-com/pick-a-brick/report_watched_elements.py`) takes a watch list of element IDs, emits a processed watched-element report + audit artifact. The wanted-list pipeline and the future enrichment exporter are both offline consumers of this one report shape. |
+| OPEN-2 | Mapping confidence model | **RULED: coarse enum** `exact` / `assumed` / `ambiguous` / `unmapped`; only `exact` rows get auto-suggested prices. |
+| OPEN-3 | Where the max-price policy lives | **RULED: config file** — `config/wanted-list-policy.json` (committed, non-secret), with a `policy_version` field; CLI may point at an alternate file but carries no policy values. |
+| OPEN-4 | Rows whose suggested max ≥ current max | **RULED: include** with `no_change` marker — completeness aids review. |
 | RESOLVED | No write-back to BrickLink in MVP | Roadmap non-goal |
 | RESOLVED | Dry-run artifacts to `outputs/`, gitignored | Repo data-ownership rules |
 
@@ -93,3 +97,31 @@ automation first, UI later.
   mapped-not-buyable, or marked-for-review).
 - A generated XML round-trips through the BrickLink importer (owner-verified once, live,
   recorded like a runbook smoke test).
+
+## 8. Implementation grounding (added at promotion, 2026-07-11)
+
+A prototype of the full chain already exists in `providers/bricklink/`:
+`import_wanted_list.py` (XML → normalized JSON; defusedxml-hardened),
+`map_wanted_list_rebrickable.py` (live Rebrickable mapping),
+`compare_wanted_list_pick_a_brick.py` and `report_wanted_list_pick_a_brick.py`
+(comparison + CSV/Markdown reports, including the minus-one-cent policy). These are
+**reference implementations, not the deliverable**: they read/write gitignored
+`data/processed/` state, the mapper is live-path-entangled, none are fixture-tested, no
+confidence enum, no mapping-audit artifact, no XML emit, policy hardcoded.
+
+The MVP productionizes this chain per §2:
+
+- **Pipeline:** new `scripts/wanted_list_guardrails.py` — pure stage builders + CLI
+  dispatch, fail-closed, deterministic; the `export_mosaic_snapshot.py` discipline.
+  Reuses `providers/bricklink/import_wanted_list.py` normalization by import.
+- **Offline inputs:** normalized wanted list (stage 1); a Rebrickable part-mapping
+  report (owner-refreshed via the existing live mapper path); the color crosswalk
+  (`color_id_crosswalk.csv`, shipped 2026-07-09); the watched-element PaB report
+  (OPEN-1 ruling). Zero network in stages 1–4 and in all tests.
+- **Outputs:** review CSV, BrickLink-importable XML, and mapping-audit artifact under
+  `outputs/wanted-list-guardrails/`, gitignored; source XML never touched.
+- **Live path:** `report_watched_elements.py` + the existing mapper refresh, operated
+  via `docs/product/wanted-list-runbook.md` with the UNVERIFIED checkbox discipline.
+- **Untouchables:** `scripts/export_mosaic_snapshot.py` and its tests (CLAUDE.md
+  dataset-contract rule); the v1/v2 export paths; `report_unit_color_availability.py`
+  behavior (the new watched-element script is a sibling, not an edit).

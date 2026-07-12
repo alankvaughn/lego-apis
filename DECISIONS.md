@@ -194,3 +194,44 @@ Consequences:
   cycle" gate; no v3 task files exist or are scoped yet.
 
 Scope: project. Status: active.
+
+## 2026-07-11: Wanted-List Guardrails MVP Selected as Next Track; Spec Promoted
+
+With lego-apis idle after the v2 promotion, two tracks were eligible: schema v3
+(colors-inventory spec §5 step 4) and the wanted-list guardrails MVP. Owner
+selected the **wanted-list MVP** (this session). Rationale: v3's step-4 slice
+ships schema without new data (`sources = ["pab"]` keeps the row set identical
+to v2) and its payoff is gated on the still-deferred colors-inventory OPEN-1/
+OPEN-2; the wanted-list MVP is the roadmap's first named use case and first
+decision output, and its shared PaB layer also serves the element-enrichment
+interface and later clearance-set evaluation.
+
+`docs/product/spec-wanted-list-guardrails-mvp.md` promoted DRAFT →
+**APPROVED, implementation-ready**, with all §5 points ruled by owner:
+
+- OPEN-1: generic watched-element PaB report
+  (`providers/lego-com/pick-a-brick/report_watched_elements.py`), shared with
+  the element-enrichment interface; wanted-list pipeline and future enrichment
+  exporter are both offline consumers.
+- OPEN-2: coarse confidence enum (`exact`/`assumed`/`ambiguous`/`unmapped`);
+  only `exact` rows get auto-suggested prices.
+- OPEN-3: policy in committed `config/wanted-list-policy.json` with
+  `policy_version`.
+- OPEN-4: include `no_change` rows in suggestion output.
+
+Spec §8 (added at promotion) grounds the design in the existing
+`providers/bricklink/` prototype chain, which is reference material to be
+superseded, not the deliverable.
+
+Consequences:
+
+- Execution plan: `CODEX-TASKS-WANTED-LIST.md` (repo root, active). Execution
+  has NOT started; the owner tag `pre-wanted-list` and branch creation are the
+  first execution steps.
+- Schema v3 remains eligible and additive; deliberately parked, loses nothing
+  by waiting.
+- Element-enrichment interface (still DRAFT) should consume the watched-element
+  report shape when it is specced; whichever lands second refactors toward
+  sharing (spec §3 discipline).
+
+Scope: project. Status: active.
