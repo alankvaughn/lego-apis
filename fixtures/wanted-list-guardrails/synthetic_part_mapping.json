@@ -1,0 +1,96 @@
+{
+  "document_type": "wanted_list_rebrickable_mapping",
+  "fetched_at": "2026-07-10T11:00:00+00:00",
+  "source": "bricklink",
+  "rows": [
+    {
+      "source": "bricklink",
+      "item_id": "9001",
+      "item_type": "P",
+      "bricklink_color_id": 11,
+      "status": "mapped",
+      "reason": null,
+      "element_ids": ["60001"]
+    },
+    {
+      "source": "bricklink",
+      "item_id": "9002",
+      "item_type": "P",
+      "bricklink_color_id": 22,
+      "status": "mapped",
+      "reason": null,
+      "element_ids": ["60002"]
+    },
+    {
+      "source": "bricklink",
+      "item_id": "9003",
+      "item_type": "P",
+      "bricklink_color_id": 11,
+      "status": "mapped",
+      "reason": null,
+      "element_ids": ["60003"]
+    },
+    {
+      "source": "bricklink",
+      "item_id": "9004",
+      "item_type": "P",
+      "bricklink_color_id": 33,
+      "status": "mapped",
+      "reason": null,
+      "element_ids": ["60004"]
+    },
+    {
+      "source": "bricklink",
+      "item_id": "9005",
+      "item_type": "P",
+      "bricklink_color_id": 44,
+      "status": "mapped",
+      "reason": null,
+      "element_ids": ["60005"]
+    },
+    {
+      "source": "bricklink",
+      "item_id": "9006",
+      "item_type": "P",
+      "bricklink_color_id": 99,
+      "status": "mapped",
+      "reason": null,
+      "element_ids": ["60006"]
+    },
+    {
+      "source": "bricklink",
+      "item_id": "9007",
+      "item_type": "P",
+      "bricklink_color_id": 11,
+      "status": "unmapped",
+      "reason": "part exists in Rebrickable, but not in the wanted BrickLink color",
+      "element_ids": []
+    },
+    {
+      "source": "bricklink",
+      "item_id": "9009",
+      "item_type": "P",
+      "bricklink_color_id": 55,
+      "status": "mapped",
+      "reason": null,
+      "element_ids": ["60009"]
+    },
+    {
+      "source": "bricklink",
+      "item_id": "9008",
+      "item_type": "P",
+      "bricklink_color_id": null,
+      "status": "needs_color",
+      "reason": "wanted item has no BrickLink color",
+      "candidate_count": 1,
+      "candidates": [
+        {
+          "rebrickable_color_id": 4,
+          "rebrickable_color_name": "Synthetic Red",
+          "element_ids": ["60008"]
+        }
+      ],
+      "element_ids": ["60008"]
+    }
+  ]
+}
